@@ -1,0 +1,258 @@
+<!--
+  BLINKING PIN 13 LED template
+  A friendly little board whose built-in LED (pin 13) blinks while the
+  matching Blink code runs beside it, one line at a time. Learners drag the
+  sliders to change the delay() values.
+  Fill in:
+    {{onTime}}   starting milliseconds the LED stays on, e.g. 1000
+    {{offTime}}  starting milliseconds the LED stays off, e.g. 1000
+    {{caption}}  an optional line under the board, e.g. "Can you make it blink like a heartbeat?"
+  Paste this whole file into an HTML block, then choose "Save as template".
+-->
+<style>
+  * { box-sizing: border-box; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; align-items: stretch; max-width: 740px; margin: 4px auto; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #10233e; }
+  /* Board and explanation on the left, code and sliders on the right, so
+     both columns end at about the same place. */
+  .left { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .stage { flex: 1; display: grid; place-items: center; padding: 14px 10px 6px; border-radius: 18px; background: radial-gradient(circle at 50% 35%, #eef8ff, #dcebf8 70%); }
+  .board { display: block; width: 100%; max-width: 330px; height: auto; overflow: visible; }
+
+  .glow, .sparkles { opacity: 0; transition: opacity 0.06s linear; }
+  .lit .glow { opacity: 1; }
+  .lit .sparkles { opacity: 1; }
+  .led-body { fill: #8a5a12; transition: fill 0.06s linear; }
+  .lit .led-body { fill: #ffe36b; }
+  .pin13 { fill: #d9b44a; }
+  .lit .pin13 { fill: #fff2a8; }
+  .cheek { opacity: 0.35; transition: opacity 0.2s; }
+  .lit .cheek { opacity: 0.75; }
+  .eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.5s infinite; }
+  @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+  .sparkles path { transform-box: fill-box; transform-origin: center; animation: twinkle 0.9s ease-in-out infinite alternate; }
+  .sparkles path:nth-child(2) { animation-delay: 0.3s; }
+  .sparkles path:nth-child(3) { animation-delay: 0.6s; }
+  @keyframes twinkle { from { transform: scale(0.6); } to { transform: scale(1.1); } }
+
+  .side { display: grid; gap: 12px; align-content: start; }
+  .code { margin: 0; padding: 12px 14px; border-radius: 14px; background: #071c3b; color: #e9f4ff; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 13.5px; line-height: 1.7; white-space: pre; overflow-x: auto; }
+  .code span { position: relative; display: block; padding: 0 8px; margin: 0 -8px; border-radius: 6px; transition: background 0.08s; }
+  .code span.now { background: rgba(55, 184, 246, 0.3); }
+  .code span.now::before { content: "▶"; position: absolute; left: -2px; color: #37b8f6; font-size: 9px; line-height: 23px; }
+  .code b { color: #ffd23a; font-weight: 700; }
+  .code .wait { position: absolute; left: 8px; right: 8px; bottom: 2px; height: 2px; border-radius: 2px; background: #37b8f6; transform: scaleX(0); transform-origin: left; }
+  .code span.now .wait { animation: fill var(--wait, 1000ms) linear forwards; }
+  @keyframes fill { to { transform: scaleX(1); } }
+
+  .slider { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+  .slider output { color: #1371e8; font-weight: 800; }
+  .slider input { width: 100%; min-height: 32px; accent-color: #1371e8; }
+  /* A fixed height, so changing the message never moves the page. */
+  .facts { margin: 0; min-height: 5.2em; padding: 10px 12px; border: 1px solid #dce5ef; border-radius: 12px; background: #e9f4ff; color: #071c3b; font-size: 13px; line-height: 1.45; }
+  .caption { grid-column: 1 / -1; margin: 0; color: #68798e; font-size: 14px; text-align: center; }
+  .caption:empty { display: none; }
+  @media (max-width: 560px) { .wrap { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) {
+    .eyes, .sparkles path { animation: none; }
+    .code span.now .wait { animation: none; transform: scaleX(1); }
+  }
+</style>
+
+<div class="wrap">
+  <div class="left">
+  <div class="stage">
+    <svg class="board" id="board" viewBox="0 0 320 230" role="img" aria-label="An Arduino board with its pin 13 LED">
+      <defs>
+        <linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#17b3bc" />
+          <stop offset="1" stop-color="#0a7f8c" />
+        </linearGradient>
+        <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f4f7fa" />
+          <stop offset="1" stop-color="#a9b6c2" />
+        </linearGradient>
+        <radialGradient id="halo">
+          <stop offset="0" stop-color="#fff6b0" stop-opacity="1" />
+          <stop offset="0.35" stop-color="#ffd23a" stop-opacity="0.75" />
+          <stop offset="1" stop-color="#ffd23a" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+
+      <!-- shadow -->
+      <ellipse cx="160" cy="214" rx="128" ry="9" fill="#0b3d5c" opacity="0.15" />
+
+      <!-- board -->
+      <rect x="22" y="22" width="276" height="180" rx="22" fill="url(#pcb)" />
+      <rect x="31" y="31" width="258" height="162" rx="16" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="2 5" />
+      <path d="M44 30 h120" stroke="#ffffff" stroke-opacity="0.25" stroke-width="4" stroke-linecap="round" />
+      <g fill="#0a6470" stroke="#e8fbfb" stroke-opacity="0.7" stroke-width="2">
+        <circle cx="40" cy="40" r="5" /><circle cx="280" cy="40" r="5" />
+        <circle cx="40" cy="184" r="5" /><circle cx="280" cy="184" r="5" />
+      </g>
+
+      <!-- pin header -->
+      <rect x="120" y="34" width="150" height="20" rx="6" fill="#1c2a33" />
+      <g class="pins" fill="#d9b44a">
+        <circle cx="132" cy="44" r="3.4" /><circle cx="148" cy="44" r="3.4" /><circle cx="164" cy="44" r="3.4" />
+        <circle cx="180" cy="44" r="3.4" /><circle cx="196" cy="44" r="3.4" /><circle cx="212" cy="44" r="3.4" />
+        <circle cx="244" cy="44" r="3.4" /><circle cx="260" cy="44" r="3.4" />
+      </g>
+      <circle class="pin13" cx="228" cy="44" r="4.2" />
+      <text x="228" y="68" text-anchor="middle" font-size="10" font-weight="800" fill="#e8fbfb" font-family="system-ui, sans-serif">13</text>
+
+      <!-- USB port and power jack -->
+      <rect x="8" y="64" width="48" height="38" rx="7" fill="url(#metal)" />
+      <rect x="16" y="76" width="30" height="14" rx="3" fill="#5d6b77" />
+      <rect x="12" y="134" width="40" height="32" rx="9" fill="#202a31" />
+      <circle cx="32" cy="150" r="7" fill="#3a4750" />
+
+      <!-- the chip, with a face -->
+      <g fill="#c7d0d8">
+        <rect x="110" y="98" width="5" height="9" rx="1" /><rect x="124" y="98" width="5" height="9" rx="1" />
+        <rect x="138" y="98" width="5" height="9" rx="1" /><rect x="152" y="98" width="5" height="9" rx="1" />
+        <rect x="166" y="98" width="5" height="9" rx="1" /><rect x="180" y="98" width="5" height="9" rx="1" />
+        <rect x="194" y="98" width="5" height="9" rx="1" /><rect x="208" y="98" width="5" height="9" rx="1" />
+        <rect x="110" y="155" width="5" height="9" rx="1" /><rect x="124" y="155" width="5" height="9" rx="1" />
+        <rect x="138" y="155" width="5" height="9" rx="1" /><rect x="152" y="155" width="5" height="9" rx="1" />
+        <rect x="166" y="155" width="5" height="9" rx="1" /><rect x="180" y="155" width="5" height="9" rx="1" />
+        <rect x="194" y="155" width="5" height="9" rx="1" /><rect x="208" y="155" width="5" height="9" rx="1" />
+      </g>
+      <rect x="100" y="104" width="122" height="54" rx="10" fill="#1f2830" />
+      <circle cx="110" cy="114" r="2.5" fill="#46535d" />
+      <g class="eyes">
+        <ellipse cx="146" cy="128" rx="6" ry="7.5" fill="#ffffff" />
+        <ellipse cx="176" cy="128" rx="6" ry="7.5" fill="#ffffff" />
+        <!-- pupils look up and right, towards the LED -->
+        <circle cx="148.5" cy="125.5" r="3.4" fill="#10233e" />
+        <circle cx="178.5" cy="125.5" r="3.4" fill="#10233e" />
+        <circle cx="149.6" cy="124.3" r="1.1" fill="#ffffff" />
+        <circle cx="179.6" cy="124.3" r="1.1" fill="#ffffff" />
+      </g>
+      <ellipse class="cheek" cx="134" cy="142" rx="6" ry="3.5" fill="#ff8fa3" />
+      <ellipse class="cheek" cx="188" cy="142" rx="6" ry="3.5" fill="#ff8fa3" />
+      <path d="M152 142 q9 8 18 0" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+
+      <!-- the L LED, next to pin 13 -->
+      <g id="ledGroup">
+        <circle class="glow" cx="252" cy="96" r="34" fill="url(#halo)" />
+        <g class="sparkles" fill="#fff6b0">
+          <path d="M276 72 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z" />
+          <path d="M226 74 l1.8 4.2 4.2 1.8 -4.2 1.8 -1.8 4.2 -1.8 -4.2 -4.2 -1.8 4.2 -1.8z" />
+          <path d="M280 112 l1.6 3.6 3.6 1.6 -3.6 1.6 -1.6 3.6 -1.6 -3.6 -3.6 -1.6 3.6 -1.6z" />
+        </g>
+        <rect class="led-body" x="242" y="90" width="20" height="12" rx="4" />
+        <rect x="245" y="92" width="7" height="3" rx="1.5" fill="#ffffff" opacity="0.6" />
+        <text x="252" y="120" text-anchor="middle" font-size="12" font-weight="900" fill="#e8fbfb" font-family="system-ui, sans-serif">L</text>
+      </g>
+
+      <text x="270" y="190" text-anchor="end" font-size="10" font-weight="700" letter-spacing="1.5" fill="#e8fbfb" fill-opacity="0.75" font-family="system-ui, sans-serif">HELLO, I'M ARDUINO</text>
+    </svg>
+  </div>
+  <p class="facts" id="facts" aria-live="polite"></p>
+  </div>
+
+  <div class="side">
+    <pre class="code" aria-label="The Blink sketch, with the line that is running highlighted"><span>void loop() {</span><span id="l1">  digitalWrite(13, HIGH);<i class="wait"></i></span><span id="l2">  delay(<b id="onCode">1000</b>);<i class="wait"></i></span><span id="l3">  digitalWrite(13, LOW);<i class="wait"></i></span><span id="l4">  delay(<b id="offCode">1000</b>);<i class="wait"></i></span><span>}</span></pre>
+    <label class="slider">LED on for <output id="onOut">1000 ms</output>
+      <input id="on" type="range" min="5" max="2000" step="5" value="1000">
+    </label>
+    <label class="slider">LED off for <output id="offOut">1000 ms</output>
+      <input id="off" type="range" min="5" max="2000" step="5" value="1000">
+    </label>
+  </div>
+  <p class="caption">{{caption}}</p>
+</div>
+
+<script>
+  (function () {
+    var data = window.BLOCK_DATA || {};
+    var clamp = function (value, fallback) {
+      var n = parseInt(value, 10);
+      if (!n) n = fallback;
+      return Math.min(Math.max(Math.round(n / 5) * 5, 5), 2000);
+    };
+    var on = document.getElementById("on");
+    var off = document.getElementById("off");
+    on.value = clamp(data.onTime, 1000);
+    off.value = clamp(data.offTime, data.onTime || 1000);
+
+    var board = document.getElementById("board");
+    var glow = board.querySelector(".glow");
+    var lines = ["l1", "l2", "l3", "l4"].map(function (id) { return document.getElementById(id); });
+    var facts = document.getElementById("facts");
+    var timers = [];
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+    function stop() { timers.forEach(clearTimeout); timers = []; }
+
+    // Highlights one line. Restarting the class restarts its little wait bar.
+    function highlight(index, ms) {
+      lines.forEach(function (line, i) {
+        line.classList.remove("now");
+        if (i === index) {
+          line.style.setProperty("--wait", ms + "ms");
+          void line.offsetWidth;
+          line.classList.add("now");
+        }
+      });
+    }
+
+    function setLit(lit) {
+      board.classList.toggle("lit", lit);
+    }
+
+    function describe(onMs, offMs) {
+      var period = onMs + offMs;
+      var perMinute = Math.round(60000 / period);
+      if (period < 40) {
+        return "Whoa, " + perMinute + " blinks a minute! That is faster than your eyes can follow, so the LED just looks dimmer. " +
+          "It is on " + Math.round((onMs / period) * 100) + "% of the time. Psst: this trick is how analogWrite() dims an LED.";
+      }
+      var mood = period > 2500 ? "A sleepy blink. 😴" : period > 900 ? "A calm, steady blink." : period > 250 ? "Busy little LED!" : "Party mode! 🎉";
+      return mood + " That is " + perMinute + " blink" + (perMinute === 1 ? "" : "s") + " a minute. " +
+        "digitalWrite() is over in a flash; the board spends almost all its time waiting inside delay().";
+    }
+
+    // One trip round loop(): each digitalWrite line lights up briefly so you
+    // can see it run (on a real board it takes a few millionths of a second),
+    // then the delay line stays lit while the board waits.
+    function cycle(onMs, offMs) {
+      var flashOn = Math.min(180, Math.round(onMs * 0.3));
+      var flashOff = Math.min(180, Math.round(offMs * 0.3));
+      setLit(true);
+      highlight(0, flashOn);
+      later(function () { highlight(1, onMs - flashOn); }, flashOn);
+      later(function () {
+        setLit(false);
+        highlight(2, flashOff);
+        later(function () { highlight(3, offMs - flashOff); }, flashOff);
+        later(function () { cycle(onMs, offMs); }, offMs);
+      }, onMs);
+    }
+
+    function update() {
+      var onMs = Number(on.value);
+      var offMs = Number(off.value);
+      document.getElementById("onOut").textContent = onMs + " ms";
+      document.getElementById("offOut").textContent = offMs + " ms";
+      document.getElementById("onCode").textContent = onMs;
+      document.getElementById("offCode").textContent = offMs;
+      facts.textContent = describe(onMs, offMs);
+      stop();
+      glow.style.opacity = "";
+      if (onMs + offMs < 40 || reduce) {
+        // Too fast to draw as blinks: show the average brightness instead.
+        setLit(true);
+        highlight(-1, 0);
+        if (!reduce) glow.style.opacity = String(0.2 + 0.8 * (onMs / (onMs + offMs)));
+        return;
+      }
+      cycle(onMs, offMs);
+    }
+
+    on.addEventListener("input", update);
+    off.addEventListener("input", update);
+    update();
+  })();
+</script>

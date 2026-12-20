@@ -1,0 +1,89 @@
+<!--
+  FLIP CARD template
+  Fill in: {{front}} (the question side) and {{back}} (the answer side).
+  NOTE: flip cards are now a built-in block (+ Flip card in Add a block).
+  You only need this template if you want to customise how the card looks.
+  Paste this whole file into an HTML block, then choose "Save as template".
+-->
+<style>
+  * { box-sizing: border-box; }
+  .flip { max-width: 560px; margin: 4px auto; perspective: 1200px; }
+  .flip-button {
+    display: block; width: 100%; padding: 0; border: 0; background: none;
+    font: inherit; color: inherit; text-align: center; cursor: pointer;
+  }
+  .flip-button:focus-visible { outline: 3px solid rgba(19, 113, 232, 0.35); outline-offset: 4px; border-radius: 18px; }
+  .flip-inner {
+    display: grid;
+    transition: transform 0.7s cubic-bezier(0.3, 1.35, 0.5, 1);
+    transform-style: preserve-3d;
+  }
+  .flip.is-flipped .flip-inner { transform: rotateY(180deg); }
+  .face {
+    grid-area: 1 / 1;
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 210px;
+    padding: 40px 24px 28px;
+    border: 1px solid #dce5ef;
+    border-radius: 18px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .front { color: #fff; background: linear-gradient(145deg, #1371e8, #37b8f6); box-shadow: 0 14px 30px rgba(19, 113, 232, 0.25); }
+  .back { color: #071c3b; background: #fff; transform: rotateY(180deg); box-shadow: 0 14px 30px rgba(8, 35, 71, 0.1); }
+  .tag {
+    position: absolute; top: 14px; left: 16px;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .front .tag { background: rgba(255, 255, 255, 0.2); }
+  .back .tag { color: #0ba77a; border: 1px solid #0ba77a; }
+  .spark { position: absolute; right: 18px; bottom: 12px; font-size: 22px; opacity: 0.85; }
+  .hint { margin: 10px 0 0; color: #68798e; font-size: 13px; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { .flip-inner { transition: none; } }
+</style>
+
+<div class="flip" id="flip">
+  <button class="flip-button" type="button" aria-pressed="false">
+    <span class="flip-inner">
+      <span class="face front">
+        <span class="tag">Question</span>
+        <span>{{front}}</span>
+        <span class="spark" aria-hidden="true">?</span>
+      </span>
+      <span class="face back" aria-hidden="true">
+        <span class="tag">Answer</span>
+        <span>{{back}}</span>
+        <span class="spark" aria-hidden="true">✓</span>
+      </span>
+    </span>
+  </button>
+  <p class="hint" aria-live="polite">Tap the card to flip it</p>
+</div>
+
+<script>
+  (function () {
+    var card = document.getElementById("flip");
+    var button = card.querySelector(".flip-button");
+    var front = card.querySelector(".front");
+    var back = card.querySelector(".back");
+    var hint = card.querySelector(".hint");
+    var hints = ["Tap again to flip back", "Got it? Flip back and test yourself again"];
+    var flips = 0;
+    button.addEventListener("click", function () {
+      var flipped = card.classList.toggle("is-flipped");
+      flips += 1;
+      button.setAttribute("aria-pressed", String(flipped));
+      front.setAttribute("aria-hidden", String(flipped));
+      back.setAttribute("aria-hidden", String(!flipped));
+      hint.textContent = flipped ? hints[flips > 2 ? 1 : 0] : "Tap the card to flip it";
+    });
+  })();
+</script>

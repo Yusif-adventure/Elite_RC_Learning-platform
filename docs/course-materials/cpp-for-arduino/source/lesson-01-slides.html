@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 1 slides: Meet the Tiny Computer</title>
+<style>
+  @page { size: 13.333in 7.5in; margin: 0; }
+  * { box-sizing: border-box; }
+  :root { --navy: #071c3b; --blue: #1371e8; --cyan: #37b8f6; --sky: #e9f4ff; --ink: #10233e; --muted: #5d6f85; --line: #dce5ef; --teal: #0f9aa4; --gold: #ffd23a; --green: #0ba77a; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { position: relative; width: 13.333in; height: 7.5in; padding: 0.7in 0.85in; overflow: hidden; page-break-after: always; background: #fff; }
+  .slide:last-child { page-break-after: auto; }
+  .slide::after { content: attr(data-n); position: absolute; right: 0.5in; bottom: 0.35in; color: #9fb0c3; font-size: 14pt; font-weight: 700; }
+  .brand { position: absolute; left: 0.85in; bottom: 0.35in; color: #9fb0c3; font-size: 11pt; font-weight: 700; letter-spacing: 0.12em; }
+  .eyebrow { color: var(--blue); font-size: 14pt; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+  h1 { margin: 0.12in 0 0.25in; color: var(--navy); font-size: 40pt; line-height: 1.1; letter-spacing: -0.02em; }
+  h2 { margin: 0 0 0.1in; color: var(--navy); font-size: 22pt; }
+  p, li { font-size: 19pt; line-height: 1.45; }
+  .lead { color: var(--muted); font-size: 21pt; }
+  code, pre { font-family: Consolas, "Cascadia Code", monospace; }
+  p code, li code { padding: 1px 8px; border: 1px solid var(--line); border-radius: 6px; background: #f5f8fb; color: var(--navy); font-size: 0.9em; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5in; align-items: center; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3in; margin-top: 0.35in; }
+  .card { padding: 0.3in; border: 1.5px solid var(--line); border-radius: 18px; background: #fbfdff; }
+  .card .icon { display: grid; place-items: center; width: 0.75in; height: 0.75in; margin-bottom: 0.15in; border-radius: 16px; background: var(--sky); font-size: 28pt; }
+  .card p { margin: 0.06in 0 0; color: var(--muted); font-size: 16pt; }
+  .tip { margin-top: 0.3in; padding: 0.18in 0.28in; border: 1.5px solid var(--blue); border-radius: 14px; background: var(--sky); color: var(--navy); font-size: 17pt; }
+  pre.code { margin: 0; padding: 0.3in 0.35in; border-radius: 18px; background: var(--navy); color: #e9f4ff; font-size: 18pt; line-height: 1.6; }
+  .code .c { color: #8fb3d9; }
+  .code .k { color: #79d5ff; }
+  .code .n { color: var(--gold); }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25in; margin-top: 0.4in; }
+  .step { position: relative; padding: 0.3in 0.25in; border-radius: 18px; background: var(--sky); text-align: center; }
+  .step > b { display: grid; place-items: center; width: 0.6in; height: 0.6in; margin: 0 auto 0.15in; border-radius: 50%; color: #fff; background: var(--blue); font-size: 20pt; }
+  .step h2 { font-size: 19pt; }
+  .step p { margin: 0; color: var(--muted); font-size: 14pt; line-height: 1.35; }
+  .step:not(:last-child)::after { content: "→"; position: absolute; right: -0.22in; top: 40%; color: var(--blue); font-size: 22pt; font-weight: 800; }
+  .title-slide { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 0.4in; background: linear-gradient(135deg, #fff 45%, var(--sky)); }
+  .title-slide h1 { font-size: 52pt; }
+  .pill { display: inline-block; padding: 6px 16px; border: 1.5px solid var(--blue); border-radius: 999px; color: var(--blue); font-size: 13pt; font-weight: 800; letter-spacing: 0.1em; transform: rotate(-2deg); }
+  .loopbox { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35in; margin-top: 0.35in; }
+  .loopbox > div { padding: 0.3in; border-radius: 18px; border: 1.5px solid var(--line); }
+  .loopbox .once { background: #fff8e1; border-color: #f3d67a; }
+  .loopbox .forever { background: #e8fbf5; border-color: #8fdcc3; }
+  .loopbox h2 code { font-size: 24pt; }
+  .big { font-size: 64pt; margin: 0; }
+  .ide { margin-top: 0.3in; overflow: hidden; border: 1.5px solid #c9d4e0; border-radius: 16px; }
+  .ide-bar { display: flex; align-items: center; gap: 0.18in; padding: 0.15in 0.25in; background: #17323f; color: #e2edf2; font-size: 15pt; }
+  .ide-btn { display: grid; place-items: center; width: 0.55in; height: 0.55in; border-radius: 50%; background: #00979c; color: #fff; font-size: 20pt; font-weight: 800; }
+  .ide-select { margin-left: auto; padding: 6px 14px; border-radius: 8px; background: #0e2530; color: #cfe3ea; font-size: 13pt; }
+  .ide-body { padding: 0.2in 0.3in; background: #fff; font-family: Consolas, monospace; font-size: 15pt; color: #42566b; }
+  .label { display: inline-block; margin-right: 0.12in; padding: 4px 12px; border-radius: 8px; background: var(--sky); color: var(--blue); font-size: 14pt; font-weight: 800; }
+  ul.check { margin: 0.2in 0 0; padding: 0; list-style: none; }
+  ul.check li { position: relative; margin: 0.12in 0; padding-left: 0.55in; }
+  ul.check li::before { content: "✓"; position: absolute; left: 0; top: 2px; display: grid; place-items: center; width: 0.38in; height: 0.38in; border-radius: 50%; color: #fff; background: var(--green); font-size: 14pt; font-weight: 800; }
+  .next { margin-top: 0.35in; padding: 0.25in 0.3in; border-radius: 18px; color: #fff; background: linear-gradient(120deg, var(--navy), var(--blue)); }
+  .next small { color: #9fd6ff; font-size: 13pt; font-weight: 800; letter-spacing: 0.14em; }
+  .next p { margin: 0.05in 0 0; font-size: 22pt; font-weight: 700; }
+  svg { display: block; }
+</style>
+<link rel="stylesheet" href="slides-colour.css">
+</head>
+<body>
+
+<!-- A reusable friendly board drawing. -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17b3bc"/><stop offset="1" stop-color="#0a7f8c"/></linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fa"/><stop offset="1" stop-color="#a9b6c2"/></linearGradient>
+    <radialGradient id="halo"><stop offset="0" stop-color="#fff6b0"/><stop offset="0.35" stop-color="#ffd23a" stop-opacity="0.75"/><stop offset="1" stop-color="#ffd23a" stop-opacity="0"/></radialGradient>
+    <g id="board">
+      <ellipse cx="160" cy="214" rx="128" ry="9" fill="#0b3d5c" opacity="0.15"/>
+      <rect x="22" y="22" width="276" height="180" rx="22" fill="url(#pcb)"/>
+      <rect x="31" y="31" width="258" height="162" rx="16" fill="none" stroke="#fff" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="2 5"/>
+      <path d="M44 30 h120" stroke="#fff" stroke-opacity="0.25" stroke-width="4" stroke-linecap="round"/>
+      <g fill="#0a6470" stroke="#e8fbfb" stroke-opacity="0.7" stroke-width="2"><circle cx="40" cy="40" r="5"/><circle cx="280" cy="40" r="5"/><circle cx="40" cy="184" r="5"/><circle cx="280" cy="184" r="5"/></g>
+      <rect x="120" y="34" width="150" height="20" rx="6" fill="#1c2a33"/>
+      <g fill="#d9b44a"><circle cx="132" cy="44" r="3.4"/><circle cx="148" cy="44" r="3.4"/><circle cx="164" cy="44" r="3.4"/><circle cx="180" cy="44" r="3.4"/><circle cx="196" cy="44" r="3.4"/><circle cx="212" cy="44" r="3.4"/><circle cx="244" cy="44" r="3.4"/><circle cx="260" cy="44" r="3.4"/></g>
+      <circle cx="228" cy="44" r="4.2" fill="#fff2a8"/>
+      <text x="228" y="68" text-anchor="middle" font-size="10" font-weight="800" fill="#e8fbfb" font-family="Segoe UI, sans-serif">13</text>
+      <rect x="8" y="64" width="48" height="38" rx="7" fill="url(#metal)"/><rect x="16" y="76" width="30" height="14" rx="3" fill="#5d6b77"/>
+      <rect x="12" y="134" width="40" height="32" rx="9" fill="#202a31"/><circle cx="32" cy="150" r="7" fill="#3a4750"/>
+      <g fill="#c7d0d8"><rect x="110" y="98" width="5" height="9" rx="1"/><rect x="124" y="98" width="5" height="9" rx="1"/><rect x="138" y="98" width="5" height="9" rx="1"/><rect x="152" y="98" width="5" height="9" rx="1"/><rect x="166" y="98" width="5" height="9" rx="1"/><rect x="180" y="98" width="5" height="9" rx="1"/><rect x="194" y="98" width="5" height="9" rx="1"/><rect x="208" y="98" width="5" height="9" rx="1"/><rect x="110" y="155" width="5" height="9" rx="1"/><rect x="124" y="155" width="5" height="9" rx="1"/><rect x="138" y="155" width="5" height="9" rx="1"/><rect x="152" y="155" width="5" height="9" rx="1"/><rect x="166" y="155" width="5" height="9" rx="1"/><rect x="180" y="155" width="5" height="9" rx="1"/><rect x="194" y="155" width="5" height="9" rx="1"/><rect x="208" y="155" width="5" height="9" rx="1"/></g>
+      <rect x="100" y="104" width="122" height="54" rx="10" fill="#1f2830"/>
+      <ellipse cx="146" cy="128" rx="6" ry="7.5" fill="#fff"/><ellipse cx="176" cy="128" rx="6" ry="7.5" fill="#fff"/>
+      <circle cx="148.5" cy="125.5" r="3.4" fill="#10233e"/><circle cx="178.5" cy="125.5" r="3.4" fill="#10233e"/>
+      <circle cx="149.6" cy="124.3" r="1.1" fill="#fff"/><circle cx="179.6" cy="124.3" r="1.1" fill="#fff"/>
+      <ellipse cx="134" cy="142" rx="6" ry="3.5" fill="#ff8fa3" opacity="0.7"/><ellipse cx="188" cy="142" rx="6" ry="3.5" fill="#ff8fa3" opacity="0.7"/>
+      <path d="M152 142 q9 8 18 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="252" cy="96" r="34" fill="url(#halo)"/>
+      <g fill="#fff6b0"><path d="M276 72 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z"/><path d="M226 74 l1.8 4.2 4.2 1.8 -4.2 1.8 -1.8 4.2 -1.8 -4.2 -4.2 -1.8 4.2 -1.8z"/><path d="M280 112 l1.6 3.6 3.6 1.6 -3.6 1.6 -1.6 3.6 -1.6 -3.6 -3.6 -1.6 3.6 -1.6z"/></g>
+      <rect x="242" y="90" width="20" height="12" rx="4" fill="#ffe36b"/><rect x="245" y="92" width="7" height="3" rx="1.5" fill="#fff" opacity="0.6"/>
+      <text x="252" y="120" text-anchor="middle" font-size="12" font-weight="900" fill="#e8fbfb" font-family="Segoe UI, sans-serif">L</text>
+    </g>
+  </defs>
+</svg>
+
+<!-- 1 -->
+<section class="slide title-slide" data-n="1">
+  <div>
+    <span class="pill">C++ FOR ARDUINO · LESSON 1</span>
+    <h1>Meet the<br>Tiny Computer</h1>
+    <p class="lead">What a microcontroller is, how a sketch gets onto the board, and your very first blink.</p>
+  </div>
+  <svg viewBox="0 0 320 230" width="100%"><use href="#board"/></svg>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-n="2">
+  <span class="eyebrow">Hidden in plain sight</span>
+  <h1>Your RC gear is full of tiny computers</h1>
+  <div class="cards">
+    <div class="card"><div class="icon">⚡</div><h2>ESC</h2><p>Reads your throttle signal and drives the motor, thousands of times a second.</p></div>
+    <div class="card"><div class="icon">📡</div><h2>Receiver</h2><p>Listens to the radio and tells each servo where to move.</p></div>
+    <div class="card"><div class="icon">🚁</div><h2>Flight controller</h2><p>Reads sensors hundreds of times a second to keep a drone level.</p></div>
+  </div>
+  <p class="tip">Each one has a <b>microcontroller</b> inside, running one program over and over.</p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-n="3">
+  <span class="eyebrow">The big idea</span>
+  <h1>What is a microcontroller?</h1>
+  <div class="cols">
+    <div>
+      <p>A whole little computer squeezed onto <b>one chip</b>:</p>
+      <ul class="check">
+        <li><b>A brain</b> (the processor) that follows instructions</li>
+        <li><b>Memory</b> that holds your program, even when unplugged</li>
+        <li><b>Pins</b> that connect to LEDs, buttons, servos and sensors</li>
+      </ul>
+    </div>
+    <div class="card" style="background:#fff8e1;border-color:#f3d67a">
+      <h2>Laptop vs microcontroller</h2>
+      <p>💻 A laptop does a thousand things at once.</p>
+      <p>🤖 A microcontroller does <b>one job, over and over, forever</b>. That makes it perfect for gadgets.</p>
+    </div>
+  </div>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 4 -->
+<section class="slide tour" data-n="4">
+  <span class="eyebrow">Board tour</span>
+  <h1>Meet the Arduino Uno</h1>
+  <div class="cols" style="grid-template-columns: 1.15fr 1fr">
+    <svg viewBox="0 0 320 230" width="100%" style="max-height: 3.5in"><use href="#board"/></svg>
+    <div>
+      <p><span class="label">USB port</span> power and code come in here</p>
+      <p><span class="label">Power jack</span> run it from a battery instead</p>
+      <p><span class="label">The chip</span> the ATmega328P: the brain</p>
+      <p><span class="label">Pins</span> digital 0–13, analog A0–A5</p>
+      <p><span class="label">L LED</span> a tiny light wired to pin 13</p>
+    </div>
+  </div>
+  <p class="tip" style="margin-top: 0.15in">Today we only need the <b>USB port</b> and the <b>L LED</b>. Fun fact: the chip does 16 million steps a second!</p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-n="5">
+  <span class="eyebrow">Programs for Arduino</span>
+  <h1>Say hello to the sketch</h1>
+  <div class="cols">
+    <div>
+      <ul class="check">
+        <li>A program for Arduino is called a <b>sketch</b></li>
+        <li>It is saved as a file ending in <code>.ino</code></li>
+        <li>It lives in a folder with the same name</li>
+        <li>Sketches are written in <b>C++</b>, plus handy commands Arduino adds</li>
+      </ul>
+    </div>
+    <div class="card" style="text-align:center">
+      <div class="icon" style="margin:0 auto 0.15in">📁</div>
+      <p style="font-family:Consolas,monospace;font-size:20pt;color:var(--navy);margin:0">Blink/</p>
+      <p style="font-family:Consolas,monospace;font-size:20pt;color:var(--blue);margin:0.05in 0 0">└── Blink.ino</p>
+    </div>
+  </div>
+  <p class="tip">Your own sketches are saved in your <b>Sketchbook</b> folder (usually <b>Documents → Arduino</b>). Find them again with <b>File → Sketchbook</b>.</p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-n="6">
+  <span class="eyebrow">The most famous sketch</span>
+  <h1>Blink</h1>
+  <div class="cols" style="grid-template-columns: 1.05fr 1fr; align-items: start">
+<pre class="code"><span class="k">void</span> setup() {
+  pinMode(<span class="n">13</span>, OUTPUT);     <span class="c">// pin 13 is an output</span>
+}
+
+<span class="k">void</span> loop() {
+  digitalWrite(<span class="n">13</span>, HIGH);  <span class="c">// LED on</span>
+  delay(<span class="n">1000</span>);             <span class="c">// wait 1 second</span>
+  digitalWrite(<span class="n">13</span>, LOW);   <span class="c">// LED off</span>
+  delay(<span class="n">1000</span>);             <span class="c">// wait 1 second</span>
+}</pre>
+    <div>
+      <p>Don't worry about every word yet. Just spot:</p>
+      <ul class="check">
+        <li><code>setup()</code> and <code>loop()</code></li>
+        <li><code>HIGH</code> = on, <code>LOW</code> = off</li>
+        <li><code>delay(1000)</code> = wait 1000 milliseconds, which is <b>1 second</b></li>
+      </ul>
+    </div>
+  </div>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-n="7">
+  <span class="eyebrow">The shape of every sketch</span>
+  <h1>Once, then forever</h1>
+  <div class="loopbox">
+    <div class="once">
+      <h2><code>setup()</code> runs once</h2>
+      <p>When the board powers up or resets. Get things ready here, like telling pin 13 it is an output.</p>
+    </div>
+    <div class="forever">
+      <h2><code>loop()</code> runs forever</h2>
+      <p>Straight after <code>setup()</code>, again and again, as long as the board has power. Your blinking lives here. 🔁</p>
+    </div>
+  </div>
+  <p class="tip">Think of a pre-flight check (<b>setup</b>), then flying the plane (<b>loop</b>) until the battery runs out.</p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-n="8">
+  <span class="eyebrow">Code to board</span>
+  <h1>From your screen to the chip</h1>
+  <div class="steps">
+    <div class="step"><b>1</b><h2>Write</h2><p>Type the sketch in the Arduino IDE.</p></div>
+    <div class="step"><b>2</b><h2>Verify ✓</h2><p>The IDE checks and <b>compiles</b> it into chip instructions.</p></div>
+    <div class="step"><b>3</b><h2>Upload →</h2><p>The program travels down the USB cable into memory.</p></div>
+    <div class="step"><b>4</b><h2>Run</h2><p>It starts at once, and every time the board gets power.</p></div>
+  </div>
+  <p class="tip">Unplug it and plug it back in: Blink keeps going. The sketch stays in the board's memory.</p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-n="9">
+  <span class="eyebrow">Arduino IDE 2</span>
+  <h1>The buttons that matter</h1>
+  <div class="ide">
+    <div class="ide-bar">
+      <span class="ide-btn">✓</span><span>Verify</span>
+      <span class="ide-btn">→</span><span>Upload</span>
+      <span class="ide-select">Arduino Uno · COM3 ▾</span>
+    </div>
+    <div class="ide-body">void setup() { ... }</div>
+  </div>
+  <div class="cols" style="margin-top:0.3in; align-items:start">
+    <p><span class="label">Tools → Board</span> pick <b>Arduino Uno</b> (or your board)</p>
+    <p><span class="label">Tools → Port</span> pick the one that appears when you plug in</p>
+  </div>
+  <p class="tip">Upload fails? It is almost always the <b>port</b>, or a charge-only USB cable. Try another cable!</p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-n="10">
+  <span class="eyebrow">Your turn</span>
+  <h1>Make it blink your way</h1>
+  <div class="cards">
+    <div class="card"><div class="icon">🐢</div><h2>Slow</h2><p>Change both <code>1000</code>s to <code>2000</code>. A sleepy blink.</p></div>
+    <div class="card"><div class="icon">🐇</div><h2>Fast</h2><p>Change both to <code>100</code>. It flickers about 5 times a second!</p></div>
+    <div class="card"><div class="icon">💓</div><h2>Heartbeat</h2><p>Two quick blinks, then a rest. Hint: add more <code>digitalWrite</code> lines.</p></div>
+  </div>
+  <p class="tip">No board yet? Use the <b>pin 13 LED</b> block in the lesson and drag its sliders.</p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-n="11">
+  <span class="eyebrow">Recap</span>
+  <h1>You met the tiny computer! 🎉</h1>
+  <ul class="check">
+    <li>A <b>microcontroller</b> is a computer on one chip that runs one program forever</li>
+    <li>A <b>sketch</b> is a <code>.ino</code> file written in C++</li>
+    <li><b>Verify</b> compiles, <b>Upload</b> sends it to the board, then it <b>runs</b></li>
+    <li><code>setup()</code> runs once; <code>loop()</code> runs forever</li>
+  </ul>
+  <div class="next">
+    <small>NEXT LESSON</small>
+    <p>setup(), loop() and the Semicolon Police 🚓</p>
+  </div>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<script>
+  // For checking one slide on screen: add #4 to the address to show slide 4 alone.
+  var only = parseInt(location.hash.slice(1), 10);
+  if (only) document.querySelectorAll(".slide").forEach(function (slide, index) { if (index + 1 !== only) slide.style.display = "none"; });
+</script>
+</body>
+</html>

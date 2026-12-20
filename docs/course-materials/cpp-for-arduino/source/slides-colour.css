@@ -1,0 +1,193 @@
+/* Fuller, more colourful slides, shared by every lesson's deck. Loaded after
+   each deck's own styles, so it overrides them. Colours stay in the site's
+   family: navy, blue, cyan and the board teal, with sunny yellow, coral,
+   purple and green as friends. */
+
+:root {
+  --coral: #ff6b6b;
+  --purple: #7c5cff;
+  --yellow: #ffc83d;
+  --t-blue: #e7f0ff;
+  --t-teal: #def6f5;
+  --t-yellow: #fff4d1;
+  --t-coral: #ffe8e8;
+  --t-purple: #efeaff;
+  --t-green: #e1f7ef;
+}
+
+/* The slide is a column: eyebrow, title, then the content, which grows to
+   fill the page down to the footer. */
+.slide {
+  display: flex;
+  flex-direction: column;
+  padding: 0.6in 0.85in 0.95in;
+  isolation: isolate;
+}
+
+/* A soft coloured shape in a corner of every content slide. */
+.slide::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -1.6in;
+  right: -1.3in;
+  width: 4.4in;
+  height: 4.4in;
+  border-radius: 50%;
+  background: var(--t-blue);
+}
+.slide:nth-of-type(3n + 1)::before { background: var(--t-yellow); }
+.slide:nth-of-type(3n + 2)::before { background: var(--t-teal); }
+.slide:nth-of-type(3n)::before { background: var(--t-purple); }
+.slide::after { z-index: 1; }
+
+.eyebrow {
+  align-self: flex-start;
+  padding: 5px 14px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--blue);
+  font-size: 12pt;
+}
+.slide:nth-of-type(3n + 1) .eyebrow { background: var(--teal); }
+.slide:nth-of-type(3n + 2) .eyebrow { background: var(--purple); }
+
+h1 { margin: 0.14in 0 0.3in; font-size: 42pt; }
+p, li { font-size: 21pt; }
+.lead { font-size: 22pt; }
+
+/* Content fills the space that is left. */
+.slide > .cols,
+.slide > .cards,
+.slide > .steps,
+.slide > .loopbox,
+.slide > .keys,
+.slide > .ide { flex: 1 1 auto; }
+.slide > .cols { align-items: center; }
+.cards, .steps, .loopbox { align-items: stretch; margin-top: 0.1in; }
+.cards { gap: 0.35in; }
+.card { display: flex; flex-direction: column; justify-content: center; padding: 0.4in; border-width: 0; }
+.card h2 { font-size: 25pt; }
+.card p { font-size: 18pt; }
+.card .icon { width: 1in; height: 1in; font-size: 38pt; border-radius: 24px; }
+
+/* Each card in a row gets its own colour. */
+.cards .card:nth-child(1) { background: var(--t-blue); }
+.cards .card:nth-child(2) { background: var(--t-teal); }
+.cards .card:nth-child(3) { background: var(--t-yellow); }
+.cards .card:nth-child(1) .icon, .cards .card:nth-child(1) .big-symbol { background: var(--blue); color: #fff; }
+.cards .card:nth-child(2) .icon, .cards .card:nth-child(2) .big-symbol { background: var(--teal); color: #fff; }
+.cards .card:nth-child(3) .icon, .cards .card:nth-child(3) .big-symbol { background: var(--yellow); color: var(--navy); }
+.cards .card .big-symbol { width: 1in; height: 1in; font-size: 34pt; border-radius: 24px; }
+
+/* Numbered steps: one colour each. */
+.steps { gap: 0.3in; }
+.step { display: flex; flex-direction: column; justify-content: center; padding: 0.4in 0.25in; }
+.step h2 { font-size: 22pt; }
+.step p { font-size: 16pt; }
+.step > b { width: 0.8in; height: 0.8in; font-size: 26pt; }
+.steps .step:nth-child(1) { background: var(--t-blue); }
+.steps .step:nth-child(2) { background: var(--t-teal); }
+.steps .step:nth-child(3) { background: var(--t-yellow); }
+.steps .step:nth-child(4) { background: var(--t-coral); }
+.steps .step:nth-child(1) > b { background: var(--blue); }
+.steps .step:nth-child(2) > b { background: var(--teal); }
+.steps .step:nth-child(3) > b { background: #e0a400; }
+.steps .step:nth-child(4) > b { background: var(--coral); }
+
+/* Tips: a sunny box with a light bulb, pinned to the bottom. */
+.tip {
+  position: relative;
+  margin-top: 0.3in !important;
+  padding: 0.22in 0.35in 0.22in 0.95in;
+  border: 0;
+  border-radius: 18px;
+  background: var(--t-yellow);
+  color: var(--navy);
+  font-size: 19pt;
+}
+.tip::before {
+  content: "💡";
+  position: absolute;
+  left: 0.3in;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 26pt;
+}
+
+/* Ticks in a list, bigger and in a colour each. */
+ul.check li { margin: 0.2in 0; padding-left: 0.7in; }
+ul.check li::before { width: 0.48in; height: 0.48in; font-size: 17pt; }
+ul.check li:nth-child(4n + 2)::before { background: var(--blue); }
+ul.check li:nth-child(4n + 3)::before { background: var(--purple); }
+ul.check li:nth-child(4n + 4)::before { background: var(--teal); }
+
+pre.code { font-size: 20pt; padding: 0.35in 0.45in; }
+
+/* Labels on the board tour, in rainbow order. */
+.label { font-size: 16pt; }
+.cols p .label { min-width: 1.9in; text-align: center; }
+p:nth-of-type(1) > .label { background: var(--t-blue); color: var(--blue); }
+p:nth-of-type(2) > .label { background: var(--t-teal); color: #0b7a82; }
+p:nth-of-type(3) > .label { background: var(--t-yellow); color: #8a5a00; }
+p:nth-of-type(4) > .label { background: var(--t-purple); color: var(--purple); }
+p:nth-of-type(5) > .label { background: var(--t-coral); color: #c23b3b; }
+
+/* setup and loop boxes. */
+.loopbox > div { display: flex; flex-direction: column; justify-content: center; padding: 0.45in; border: 0; }
+.loopbox h2 { font-size: 28pt; }
+.loopbox .once { background: var(--t-yellow); }
+.loopbox .forever { background: var(--t-green); }
+
+/* The title and recap slides: dark, with colourful glows. */
+.title-slide, .slide[data-n="11"] {
+  color: #fff;
+  background: radial-gradient(circle at 85% 20%, rgba(55, 184, 246, 0.35), transparent 45%),
+    radial-gradient(circle at 10% 90%, rgba(124, 92, 255, 0.35), transparent 40%), var(--navy);
+}
+.title-slide::before, .slide[data-n="11"]::before { display: none; }
+.title-slide h1, .slide[data-n="11"] h1 { color: #fff; }
+.title-slide .lead { color: #cfe6ff; }
+.title-slide .pill { border-color: var(--cyan); color: var(--cyan); }
+.title-slide, .slide[data-n="11"] { padding-top: 0.75in; }
+.title-slide { display: grid; }
+.title-slide .brand, .slide[data-n="11"] .brand { color: #6f8db0; }
+.slide[data-n="11"] .eyebrow { background: var(--cyan); color: var(--navy); }
+.slide[data-n="11"] ul.check li { color: #dcebfa; }
+.slide[data-n="11"] ul.check li b { color: #fff; }
+.slide[data-n="11"] p code, .slide[data-n="11"] li code { border-color: #2c4a73; background: #10305a; color: #79d5ff; }
+.slide[data-n="11"] .next { margin-top: auto; background: linear-gradient(120deg, var(--blue), var(--purple)); }
+
+/* Sizes tuned so every slide fills the page without reaching the footer. */
+h1 { margin: 0.1in 0 0.22in; font-size: 40pt; }
+p, li { font-size: 19pt; }
+.card { padding: 0.32in 0.35in; }
+.card h2 { font-size: 23pt; margin-bottom: 0.04in; }
+.card p { font-size: 17pt; }
+.card .icon, .cards .card .big-symbol { width: 0.85in; height: 0.85in; font-size: 32pt; margin-bottom: 0.12in; }
+ul.check li { margin: 0.12in 0; }
+pre.code { font-size: 18pt; padding: 0.28in 0.4in; }
+.tip { margin-top: 0.22in !important; padding-top: 0.16in; padding-bottom: 0.16in; font-size: 17.5pt; }
+.slide > .cols > svg { max-height: 3.4in; }
+.cols p { margin: 0.12in 0; }
+
+/* The board tour has a picture and five labels: a little tighter. */
+.tour .cols { gap: 0.35in; }
+.tour .cols > svg { max-height: 3.1in; }
+.tour .cols p { margin: 0.05in 0; font-size: 17pt; }
+.tour .cols p .label { padding: 4px 0; }
+
+/* Cards line up from the top, so their icons sit level. */
+.card { justify-content: flex-start; }
+
+/* The error message key, in the colours of the parts it explains. */
+.key { border: 0; }
+.key.file { background: var(--t-blue); }
+.key.num { background: var(--t-yellow); }
+.key.msg { background: var(--t-coral); }
+.key.file > b { background: var(--blue); color: #fff; }
+.key.num > b { background: #e0a400; color: #fff; }
+.key.msg > b { background: var(--coral); color: #fff; }
+
+/* Room for the bigger ticks. */
+ul.check li { min-height: 0.52in; margin: 0.14in 0; }
