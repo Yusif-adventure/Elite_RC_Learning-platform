@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  addPastedQuestions,
   emptyFinalExam,
   emptyQuestion,
   emptyQuiz,
@@ -8,8 +9,12 @@ import {
   finalExamFromDraft,
   markCorrect,
   moveItem,
+  parseChoiceList,
+  parseQuizText,
+  pasteChoices,
   passMarkProblem,
   questionProblem,
+  replaceWithPasted,
   quizDraftFrom,
   quizFromDraft,
   quizProblem,
@@ -224,4 +229,76 @@ test("a saved quiz's ids are copied onto the draft by position, keeping what was
   assert.deepEqual(merged.questions[0].choices.map((choice) => choice.id), ["c1", "c2"]);
   assert.equal(merged.questions[1].id, undefined);
   assert.equal(withSavedIds(draft, null), draft);
+});
+
+test("a pasted list of '-' lines becomes answers, and plain text does not", () => {
+  assert.deepEqual(parseChoiceList("- Ailerons\n- Rudder\n\n-   Elevator  "), [
+    { text: "Ailerons", isCorrect: false },
+    { text: "Rudder", isCorrect: false },
+    { text: "Elevator", isCorrect: false },
+  ]);
+  assert.equal(parseChoiceList("- just one"), null);
+  assert.equal(parseChoiceList("Ailerons\nRudder"), null);
+  assert.equal(parseChoiceList("-5 volts"), null);
+  assert.equal(parseChoiceList("- Ailerons\nnot a bullet"), null);
+  assert.deepEqual(parseChoiceList("* Right\n- Wrong").map((c) => c.isCorrect), [true, false]);
+});
+
+test("pasting answers fills from the box pasted into and adds boxes as needed", () => {
+  const question = emptyQuestion();
+  question.choices[0].text = "Kept";
+  question.choices[0].isCorrect = true;
+  const pasted = pasteChoices(question, question.choices[1].key, [
+    { text: "B", isCorrect: false },
+    { text: "C", isCorrect: false },
+    { text: "D", isCorrect: false },
+  ]);
+  assert.deepEqual(pasted.choices.map((c) => c.text), ["Kept", "B", "C", "D"]);
+  assert.deepEqual(pasted.choices.map((c) => c.isCorrect), [true, false, false, false]);
+  assert.equal(pasted.choices[1].key, question.choices[1].key);
+  assert.equal(new Set(pasted.choices.map((c) => c.key)).size, 4);
+
+  const marked = pasteChoices(question, question.choices[0].key, [
+    { text: "X", isCorrect: false },
+    { text: "Y", isCorrect: true },
+  ]);
+  assert.deepEqual(marked.choices.map((c) => [c.text, c.isCorrect]), [["X", false], ["Y", true]]);
+});
+
+test("whole questions parse from the Q. format, with or without explanations", () => {
+  const questions = parseQuizText(`Q. this is the question
+- possible answer 1
+- possible answer 2
+- possibel answer 3
++ Optional Explanation which will sometimes be there
+
+Q: Second one
+that carries on
+* right
+- wrong
+- * also wrong`);
+  assert.ok(questions);
+  assert.equal(questions.length, 2);
+  assert.equal(questions[0].questionText, "this is the question");
+  assert.deepEqual(questions[0].choices.map((c) => c.text), ["possible answer 1", "possible answer 2", "possibel answer 3"]);
+  assert.equal(questions[0].explanation, "Optional Explanation which will sometimes be there");
+  assert.ok(questions[0].choices.every((c) => !c.isCorrect));
+  assert.equal(questions[1].questionText, "Second one that carries on");
+  assert.equal(questions[1].explanation, "");
+  assert.deepEqual(questions[1].choices.map((c) => [c.text, c.isCorrect]), [["right", true], ["wrong", false], ["* also wrong", false]]);
+  assert.equal(parseQuizText("no questions here\n- a\n- b"), null);
+  // A question with too few answers still gets two boxes to fill in.
+  assert.equal(parseQuizText("Q. Lonely")?.[0].choices.length, 2);
+});
+
+test("pasted questions replace blank ones and keep a replaced question's id", () => {
+  const quiz = { id: "quiz-1", questions: [emptyQuestion()] };
+  const pasted = parseQuizText("Q. A\n- 1\n- 2\nQ. B\n- 1\n- 2")!;
+  assert.deepEqual(addPastedQuestions(quiz, pasted).questions.map((q) => q.questionText), ["A", "B"]);
+
+  const saved = { ...emptyQuestion(), id: "saved-question", questionText: "Old" };
+  const replaced = replaceWithPasted({ ...quiz, questions: [saved] }, saved.key, pasted);
+  assert.deepEqual(replaced.questions.map((q) => q.questionText), ["A", "B"]);
+  assert.equal(replaced.questions[0].id, "saved-question");
+  assert.equal(replaced.questions[0].key, saved.key);
 });

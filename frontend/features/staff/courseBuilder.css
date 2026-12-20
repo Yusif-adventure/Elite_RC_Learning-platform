@@ -1365,3 +1365,49 @@
     display: none;
   }
 }
+
+/* Many quiz questions at once, pasted in the "Q." format. */
+.quiz-paste {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px dashed #bfcddd;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.quiz-paste-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.quiz-paste-help code {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--navy);
+  background: #fff;
+  font-size: 12px;
+}
+
+.quiz-paste textarea {
+  width: 100%;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.quiz-paste-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.quiz-paste-actions small {
+  color: var(--muted);
+  font-size: 13px;
+}
