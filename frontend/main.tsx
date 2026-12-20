@@ -5,6 +5,7 @@ import { ToastProvider } from "./features/staff/Feedback"
 import "./index.css"
 import "./motion.css"
 import "./footer.css"
+import "./polish.css"
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
