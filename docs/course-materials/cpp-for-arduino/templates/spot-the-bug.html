@@ -1,0 +1,131 @@
+<!--
+  SPOT THE BUG template
+  Shows a short piece of code. The learner clicks the line they think has the
+  bug, and the Semicolon Police tell them if they are right.
+  Fill in:
+    {{code}}         the code, exactly as it should look, bug included
+    {{bugLine}}      the number of the line with the bug (the first line is 1)
+    {{explanation}}  what was wrong and how to fix it, shown once they find it
+    {{hint}}         optional: a nudge shown after a wrong guess
+  Paste this whole file into an HTML block, then choose "Save as template".
+-->
+<style>
+  * { box-sizing: border-box; }
+  .bug { max-width: 680px; margin: 4px auto; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #10233e; }
+  .bug-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .badge { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #071c3b; font-size: 22px; flex: none; }
+  .bug-head b { display: block; font-size: 17px; }
+  .bug-head small { color: #5d6f85; font-size: 13px; }
+  ol.code { margin: 0; padding: 8px 0; border-radius: 14px; background: #071c3b; list-style: none; counter-reset: line; overflow: hidden; }
+  ol.code li { counter-increment: line; }
+  ol.code button {
+    display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+    width: 100%; min-height: 34px; padding: 3px 12px 3px 0; border: 0; background: none; color: #e9f4ff;
+    font: 14px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; text-align: left; cursor: pointer;
+  }
+  ol.code button::before { content: counter(line); color: #5f7ea3; text-align: right; font-size: 12px; }
+  ol.code button:hover:not(:disabled), ol.code button:focus-visible { background: rgba(55, 184, 246, 0.16); outline: none; }
+  ol.code button:disabled { cursor: default; }
+  ol.code code { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+  ol.code .tag { font-family: system-ui, sans-serif; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  ol.code li.wrong button { background: rgba(216, 77, 89, 0.22); }
+  ol.code li.wrong .tag { color: #ff9aa4; }
+  ol.code li.found button { background: rgba(11, 167, 122, 0.28); }
+  ol.code li.found .tag { color: #7ff0c8; }
+  .shake { animation: shake 0.35s; }
+  @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  .result { margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; font-size: 15px; line-height: 1.5; }
+  .result:empty { display: none; }
+  .result.miss { border: 1px solid #f3c2c7; background: #fdf1f2; }
+  .result.win { border: 1px solid #8fdcc3; background: #e8fbf5; }
+  .result b { display: block; margin-bottom: 2px; }
+  .again { margin-top: 8px; min-height: 40px; padding: 0 14px; border: 1px solid #bfcddd; border-radius: 9px; background: #fff; color: #071c3b; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+  .again[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+</style>
+
+<div class="bug">
+  <div class="bug-head">
+    <span class="badge" aria-hidden="true">🚓</span>
+    <div>
+      <b>The Semicolon Police need your help!</b>
+      <small>One line below breaks the law. Click the line with the bug.</small>
+    </div>
+  </div>
+  <ol class="code" id="code" aria-label="Code. Choose the line with the bug."></ol>
+  <p class="result" id="result" role="status" aria-live="polite"></p>
+  <button class="again" id="again" type="button" hidden>Try again from the start</button>
+</div>
+
+<script>
+  (function () {
+    var data = window.BLOCK_DATA || {};
+    var lines = String(data.code || "void setup() {\n  pinMode(13, OUTPUT)\n}").replace(/\r/g, "").split("\n");
+    while (lines.length > 1 && !lines[lines.length - 1].trim()) lines.pop();
+    var bugLine = Math.min(Math.max(parseInt(data.bugLine, 10) || 1, 1), lines.length);
+    var explanation = String(data.explanation || "That line is missing something. Can you fix it?");
+    var hint = String(data.hint || "");
+    var misses = 0;
+    var list = document.getElementById("code");
+    var result = document.getElementById("result");
+    var again = document.getElementById("again");
+    var cheers = ["Busted! 🚓", "Nice catch, detective! 🔍", "Case closed! 🎉"];
+
+    function show(kind, title, text) {
+      result.className = "result " + kind;
+      result.textContent = "";
+      var b = document.createElement("b");
+      b.textContent = title;
+      result.appendChild(b);
+      result.appendChild(document.createTextNode(text));
+    }
+
+    function build() {
+      list.textContent = "";
+      lines.forEach(function (text, index) {
+        var li = document.createElement("li");
+        var button = document.createElement("button");
+        button.type = "button";
+        var code = document.createElement("code");
+        code.textContent = text || " ";
+        var tag = document.createElement("span");
+        tag.className = "tag";
+        button.appendChild(code);
+        button.appendChild(tag);
+        button.setAttribute("aria-label", "Line " + (index + 1) + ": " + (text.trim() || "blank line"));
+        button.addEventListener("click", function () { choose(index + 1, li, tag); });
+        li.appendChild(button);
+        list.appendChild(li);
+      });
+    }
+
+    function choose(number, li, tag) {
+      if (number === bugLine) {
+        li.className = "found";
+        tag.textContent = "✓ The bug!";
+        list.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+        show("win", cheers[Math.floor(Math.random() * cheers.length)], explanation);
+        again.hidden = false;
+        return;
+      }
+      misses += 1;
+      li.className = "wrong";
+      tag.textContent = "✗ Not this one";
+      li.querySelector("button").disabled = true;
+      list.classList.remove("shake");
+      void list.offsetWidth;
+      list.classList.add("shake");
+      show("miss", "Not guilty!", misses >= 2 && hint ? "Hint: " + hint : "That line follows the rules. Look again.");
+    }
+
+    again.addEventListener("click", function () {
+      misses = 0;
+      result.className = "result";
+      result.textContent = "";
+      again.hidden = true;
+      build();
+    });
+
+    build();
+  })();
+</script>

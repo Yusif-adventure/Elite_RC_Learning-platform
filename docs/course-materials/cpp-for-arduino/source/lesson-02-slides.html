@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 2 slides: setup(), loop() and the Semicolon Police</title>
+<style>
+  @page { size: 13.333in 7.5in; margin: 0; }
+  * { box-sizing: border-box; }
+  :root { --navy: #071c3b; --blue: #1371e8; --cyan: #37b8f6; --sky: #e9f4ff; --ink: #10233e; --muted: #5d6f85; --line: #dce5ef; --teal: #0f9aa4; --gold: #ffd23a; --green: #0ba77a; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { position: relative; width: 13.333in; height: 7.5in; padding: 0.7in 0.85in; overflow: hidden; page-break-after: always; background: #fff; }
+  .slide:last-child { page-break-after: auto; }
+  .slide::after { content: attr(data-n); position: absolute; right: 0.5in; bottom: 0.35in; color: #9fb0c3; font-size: 14pt; font-weight: 700; }
+  .brand { position: absolute; left: 0.85in; bottom: 0.35in; color: #9fb0c3; font-size: 11pt; font-weight: 700; letter-spacing: 0.12em; }
+  .eyebrow { color: var(--blue); font-size: 14pt; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+  h1 { margin: 0.12in 0 0.25in; color: var(--navy); font-size: 40pt; line-height: 1.1; letter-spacing: -0.02em; }
+  h2 { margin: 0 0 0.1in; color: var(--navy); font-size: 22pt; }
+  p, li { font-size: 19pt; line-height: 1.45; }
+  .lead { color: var(--muted); font-size: 21pt; }
+  code, pre { font-family: Consolas, "Cascadia Code", monospace; }
+  p code, li code { padding: 1px 8px; border: 1px solid var(--line); border-radius: 6px; background: #f5f8fb; color: var(--navy); font-size: 0.9em; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5in; align-items: center; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3in; margin-top: 0.35in; }
+  .card { padding: 0.3in; border: 1.5px solid var(--line); border-radius: 18px; background: #fbfdff; }
+  .card .icon { display: grid; place-items: center; width: 0.75in; height: 0.75in; margin-bottom: 0.15in; border-radius: 16px; background: var(--sky); font-size: 28pt; }
+  .card p { margin: 0.06in 0 0; color: var(--muted); font-size: 16pt; }
+  .tip { margin-top: 0.3in; padding: 0.18in 0.28in; border: 1.5px solid var(--blue); border-radius: 14px; background: var(--sky); color: var(--navy); font-size: 17pt; }
+  pre.code { margin: 0; padding: 0.3in 0.35in; border-radius: 18px; background: var(--navy); color: #e9f4ff; font-size: 18pt; line-height: 1.6; }
+  .code .c { color: #8fb3d9; }
+  .code .k { color: #79d5ff; }
+  .code .n { color: var(--gold); }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25in; margin-top: 0.4in; }
+  .step { position: relative; padding: 0.3in 0.25in; border-radius: 18px; background: var(--sky); text-align: center; }
+  .step > b { display: grid; place-items: center; width: 0.6in; height: 0.6in; margin: 0 auto 0.15in; border-radius: 50%; color: #fff; background: var(--blue); font-size: 20pt; }
+  .step h2 { font-size: 19pt; }
+  .step p { margin: 0; color: var(--muted); font-size: 14pt; line-height: 1.35; }
+  .step:not(:last-child)::after { content: "→"; position: absolute; right: -0.22in; top: 40%; color: var(--blue); font-size: 22pt; font-weight: 800; }
+  .title-slide { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 0.4in; background: linear-gradient(135deg, #fff 45%, var(--sky)); }
+  .title-slide h1 { font-size: 52pt; }
+  .pill { display: inline-block; padding: 6px 16px; border: 1.5px solid var(--blue); border-radius: 999px; color: var(--blue); font-size: 13pt; font-weight: 800; letter-spacing: 0.1em; transform: rotate(-2deg); }
+  .loopbox { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35in; margin-top: 0.35in; }
+  .loopbox > div { padding: 0.3in; border-radius: 18px; border: 1.5px solid var(--line); }
+  .loopbox .once { background: #fff8e1; border-color: #f3d67a; }
+  .loopbox .forever { background: #e8fbf5; border-color: #8fdcc3; }
+  .loopbox h2 code { font-size: 24pt; }
+  .big { font-size: 64pt; margin: 0; }
+  .ide { margin-top: 0.3in; overflow: hidden; border: 1.5px solid #c9d4e0; border-radius: 16px; }
+  .ide-bar { display: flex; align-items: center; gap: 0.18in; padding: 0.15in 0.25in; background: #17323f; color: #e2edf2; font-size: 15pt; }
+  .ide-btn { display: grid; place-items: center; width: 0.55in; height: 0.55in; border-radius: 50%; background: #00979c; color: #fff; font-size: 20pt; font-weight: 800; }
+  .ide-select { margin-left: auto; padding: 6px 14px; border-radius: 8px; background: #0e2530; color: #cfe3ea; font-size: 13pt; }
+  .ide-body { padding: 0.2in 0.3in; background: #fff; font-family: Consolas, monospace; font-size: 15pt; color: #42566b; }
+  .label { display: inline-block; margin-right: 0.12in; padding: 4px 12px; border-radius: 8px; background: var(--sky); color: var(--blue); font-size: 14pt; font-weight: 800; }
+  ul.check { margin: 0.2in 0 0; padding: 0; list-style: none; }
+  ul.check li { position: relative; margin: 0.12in 0; padding-left: 0.55in; }
+  ul.check li::before { content: "✓"; position: absolute; left: 0; top: 2px; display: grid; place-items: center; width: 0.38in; height: 0.38in; border-radius: 50%; color: #fff; background: var(--green); font-size: 14pt; font-weight: 800; }
+  .next { margin-top: 0.35in; padding: 0.25in 0.3in; border-radius: 18px; color: #fff; background: linear-gradient(120deg, var(--navy), var(--blue)); }
+  .next small { color: #9fd6ff; font-size: 13pt; font-weight: 800; letter-spacing: 0.14em; }
+  .next p { margin: 0.05in 0 0; font-size: 22pt; font-weight: 700; }
+  svg { display: block; }
+</style>
+<link rel="stylesheet" href="slides-colour.css">
+</head>
+<body>
+
+<!-- A reusable friendly board drawing. -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17b3bc"/><stop offset="1" stop-color="#0a7f8c"/></linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fa"/><stop offset="1" stop-color="#a9b6c2"/></linearGradient>
+    <radialGradient id="halo"><stop offset="0" stop-color="#fff6b0"/><stop offset="0.35" stop-color="#ffd23a" stop-opacity="0.75"/><stop offset="1" stop-color="#ffd23a" stop-opacity="0"/></radialGradient>
+    <g id="board">
+      <ellipse cx="160" cy="214" rx="128" ry="9" fill="#0b3d5c" opacity="0.15"/>
+      <rect x="22" y="22" width="276" height="180" rx="22" fill="url(#pcb)"/>
+      <rect x="31" y="31" width="258" height="162" rx="16" fill="none" stroke="#fff" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="2 5"/>
+      <path d="M44 30 h120" stroke="#fff" stroke-opacity="0.25" stroke-width="4" stroke-linecap="round"/>
+      <g fill="#0a6470" stroke="#e8fbfb" stroke-opacity="0.7" stroke-width="2"><circle cx="40" cy="40" r="5"/><circle cx="280" cy="40" r="5"/><circle cx="40" cy="184" r="5"/><circle cx="280" cy="184" r="5"/></g>
+      <rect x="120" y="34" width="150" height="20" rx="6" fill="#1c2a33"/>
+      <g fill="#d9b44a"><circle cx="132" cy="44" r="3.4"/><circle cx="148" cy="44" r="3.4"/><circle cx="164" cy="44" r="3.4"/><circle cx="180" cy="44" r="3.4"/><circle cx="196" cy="44" r="3.4"/><circle cx="212" cy="44" r="3.4"/><circle cx="244" cy="44" r="3.4"/><circle cx="260" cy="44" r="3.4"/></g>
+      <circle cx="228" cy="44" r="4.2" fill="#fff2a8"/>
+      <text x="228" y="68" text-anchor="middle" font-size="10" font-weight="800" fill="#e8fbfb" font-family="Segoe UI, sans-serif">13</text>
+      <rect x="8" y="64" width="48" height="38" rx="7" fill="url(#metal)"/><rect x="16" y="76" width="30" height="14" rx="3" fill="#5d6b77"/>
+      <rect x="12" y="134" width="40" height="32" rx="9" fill="#202a31"/><circle cx="32" cy="150" r="7" fill="#3a4750"/>
+      <g fill="#c7d0d8"><rect x="110" y="98" width="5" height="9" rx="1"/><rect x="124" y="98" width="5" height="9" rx="1"/><rect x="138" y="98" width="5" height="9" rx="1"/><rect x="152" y="98" width="5" height="9" rx="1"/><rect x="166" y="98" width="5" height="9" rx="1"/><rect x="180" y="98" width="5" height="9" rx="1"/><rect x="194" y="98" width="5" height="9" rx="1"/><rect x="208" y="98" width="5" height="9" rx="1"/><rect x="110" y="155" width="5" height="9" rx="1"/><rect x="124" y="155" width="5" height="9" rx="1"/><rect x="138" y="155" width="5" height="9" rx="1"/><rect x="152" y="155" width="5" height="9" rx="1"/><rect x="166" y="155" width="5" height="9" rx="1"/><rect x="180" y="155" width="5" height="9" rx="1"/><rect x="194" y="155" width="5" height="9" rx="1"/><rect x="208" y="155" width="5" height="9" rx="1"/></g>
+      <rect x="100" y="104" width="122" height="54" rx="10" fill="#1f2830"/>
+      <ellipse cx="146" cy="128" rx="6" ry="7.5" fill="#fff"/><ellipse cx="176" cy="128" rx="6" ry="7.5" fill="#fff"/>
+      <circle cx="148.5" cy="125.5" r="3.4" fill="#10233e"/><circle cx="178.5" cy="125.5" r="3.4" fill="#10233e"/>
+      <circle cx="149.6" cy="124.3" r="1.1" fill="#fff"/><circle cx="179.6" cy="124.3" r="1.1" fill="#fff"/>
+      <ellipse cx="134" cy="142" rx="6" ry="3.5" fill="#ff8fa3" opacity="0.7"/><ellipse cx="188" cy="142" rx="6" ry="3.5" fill="#ff8fa3" opacity="0.7"/>
+      <path d="M152 142 q9 8 18 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="252" cy="96" r="34" fill="url(#halo)"/>
+      <g fill="#fff6b0"><path d="M276 72 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z"/><path d="M226 74 l1.8 4.2 4.2 1.8 -4.2 1.8 -1.8 4.2 -1.8 -4.2 -4.2 -1.8 4.2 -1.8z"/><path d="M280 112 l1.6 3.6 3.6 1.6 -3.6 1.6 -1.6 3.6 -1.6 -3.6 -3.6 -1.6 3.6 -1.6z"/></g>
+      <rect x="242" y="90" width="20" height="12" rx="4" fill="#ffe36b"/><rect x="245" y="92" width="7" height="3" rx="1.5" fill="#fff" opacity="0.6"/>
+      <text x="252" y="120" text-anchor="middle" font-size="12" font-weight="900" fill="#e8fbfb" font-family="Segoe UI, sans-serif">L</text>
+    </g>
+  </defs>
+</svg>
+
+<style>
+  .bad, .good { padding: 0.25in 0.3in; border-radius: 18px; }
+  .bad { border: 1.5px solid #f3c2c7; background: #fdf1f2; }
+  .good { border: 1.5px solid #8fdcc3; background: #e8fbf5; }
+  .bad h2 { color: #b4232f; }
+  .good h2 { color: #067a56; }
+  .bad pre.code, .good pre.code { font-size: 15.5pt; padding: 0.2in 0.28in; }
+  .miss { background: rgba(216, 77, 89, 0.45); border-radius: 4px; padding: 0 4px; }
+  .rules .card h2 { display: flex; align-items: center; gap: 0.12in; }
+  .big-symbol { display: grid; place-items: center; width: 0.75in; height: 0.75in; margin-bottom: 0.15in; border-radius: 16px; background: var(--sky); color: var(--blue); font: 800 30pt Consolas, monospace; }
+  .cases { display: grid; gap: 0.14in; margin-top: 0.3in; max-width: 7.4in; }
+  .case { display: flex; align-items: center; gap: 0.2in; padding: 0.14in 0.25in; border-radius: 14px; font-size: 20pt; }
+  .case code { font-family: Consolas, monospace; font-size: 22pt; }
+  .case.yes { background: #e8fbf5; color: #067a56; }
+  .case.no { background: #fdf1f2; color: #b4232f; }
+  .case span:last-child { margin-left: auto; font-size: 15pt; font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.16in; margin: 0.35in 0 0.1in; }
+  .chip { padding: 0.12in 0.26in; border-radius: 999px; background: var(--navy); color: #79d5ff; font: 700 19pt Consolas, monospace; }
+  .anatomy { margin-top: 0.4in; padding: 0.35in 0.4in; border-radius: 18px; background: var(--navy); }
+  .anatomy .line { font: 23pt Consolas, monospace; color: #e9f4ff; white-space: nowrap; }
+  .seg { padding: 2px 6px; border-radius: 6px; }
+  .seg.file { background: rgba(55, 184, 246, 0.25); }
+  .seg.num { background: rgba(255, 210, 58, 0.3); }
+  .seg.msg { background: rgba(255, 143, 163, 0.25); }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25in; margin-top: 0.3in; }
+  .key { padding: 0.22in 0.25in; border-radius: 16px; border: 1.5px solid var(--line); }
+  .key > b { display: inline-block; margin-bottom: 0.06in; padding: 2px 10px; border-radius: 8px; font-size: 14pt; }
+  .key p { margin: 0; font-size: 16pt; color: var(--muted); }
+  .key.file > b { background: #d6efff; color: #0b5e8c; }
+  .key.num > b { background: #fff1c2; color: #8a5a00; }
+  .key.msg > b { background: #ffe1e7; color: #9c2a40; }
+  .tickets .card .ticket { font: 700 15.5pt Consolas, monospace; color: #b4232f; margin: 0 0 0.12in; line-height: 1.35; }
+</style>
+
+<!-- 1 -->
+<section class="slide title-slide" data-n="1">
+  <div>
+    <span class="pill">C++ FOR ARDUINO · LESSON 2 🚓</span>
+    <h1 style="font-size: 42pt">setup(), loop() and the Semicolon Police</h1>
+    <p class="lead">The rules every sketch follows, and how to read the compiler's error messages like a detective.</p>
+  </div>
+  <svg viewBox="0 0 320 230" width="100%"><use href="#board"/></svg>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-n="2">
+  <span class="eyebrow">Every sketch</span>
+  <h1>The shape of every sketch</h1>
+  <div class="cols" style="grid-template-columns: 1.1fr 1fr; align-items: start">
+<pre class="code"><span class="k">void</span> setup() {
+  <span class="c">// runs ONCE, when the board starts</span>
+}
+
+<span class="k">void</span> loop() {
+  <span class="c">// runs AGAIN and AGAIN, forever</span>
+}</pre>
+    <div>
+      <ul class="check" style="margin-top:0">
+        <li><code>setup()</code> is the pre-flight check: things you do once, like <code>pinMode(13, OUTPUT);</code></li>
+        <li><code>loop()</code> is the flight: what the board does over and over</li>
+      </ul>
+    </div>
+  </div>
+  <p class="tip">Every sketch needs <b>both</b>, even if one of them is empty. Leave one out and the compiler complains!</p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-n="3">
+  <span class="eyebrow">The law</span>
+  <h1>Three rules the Semicolon Police enforce</h1>
+  <div class="cards rules">
+    <div class="card"><div class="big-symbol">;</div><h2>End with a semicolon</h2><p>Every instruction ends with <code>;</code> like a full stop.</p></div>
+    <div class="card"><div class="big-symbol">{ }</div><h2>Braces in pairs</h2><p>Every <code>{</code> opens a block and needs a <code>}</code> to close it.</p></div>
+    <div class="card"><div class="big-symbol">Aa</div><h2>Exact spelling</h2><p><code>pinMode</code> works. <code>pinmode</code> and <code>PinMode</code> don't.</p></div>
+  </div>
+  <p class="tip">No semicolon after <code>void setup()</code>, after <code>{</code> or after <code>}</code>: those start or end a block, they aren't instructions.</p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-n="4">
+  <span class="eyebrow">Spot the difference</span>
+  <h1>One tiny semicolon</h1>
+  <div class="cols" style="align-items: start">
+    <div class="bad">
+      <h2>✗ Broken</h2>
+<pre class="code">digitalWrite(<span class="n">13</span>, HIGH)<span class="miss"> </span>
+delay(<span class="n">1000</span>);</pre>
+      <p style="margin:0.15in 0 0;font-size:16pt">The compiler stops: <b>expected ';' before 'delay'</b></p>
+    </div>
+    <div class="good">
+      <h2>✓ Fixed</h2>
+<pre class="code">digitalWrite(<span class="n">13</span>, HIGH);
+delay(<span class="n">1000</span>);</pre>
+      <p style="margin:0.15in 0 0;font-size:16pt">Verify says <b>Done compiling</b>. 🎉</p>
+    </div>
+  </div>
+  <p class="tip">The compiler can't guess what you meant. One missing character stops the whole sketch, so end every instruction with <code>;</code> as a habit.</p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-n="5">
+  <span class="eyebrow">Notes to yourself</span>
+  <h1>Comments: the compiler ignores them</h1>
+  <div class="cols" style="grid-template-columns: 1.25fr 1fr; align-items: start">
+<pre class="code"><span class="c">// One line starts with two slashes.</span>
+
+<span class="c">/* Several lines start with slash-star
+   and end with star-slash. */</span>
+
+delay(<span class="n">1000</span>);  <span class="c">// or after an instruction</span></pre>
+    <div>
+      <ul class="check" style="margin-top:0">
+        <li>Comments are notes for <b>humans</b>, including future you</li>
+        <li>They never break a sketch</li>
+        <li>Indent lines inside <code>{ }</code>, or use <b>Tools → Auto Format</b> (Ctrl+T)</li>
+      </ul>
+    </div>
+  </div>
+  <p class="tip">Good comments explain <b>why</b>, not just what: <code>delay(1000); // so the blink is easy to see</code></p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-n="6">
+  <span class="eyebrow">Capital letters matter</span>
+  <h1>To C++, these are different words</h1>
+  <div class="cols" style="grid-template-columns: 1.3fr 1fr">
+    <div class="cases">
+      <div class="case yes"><code>digitalWrite</code><span>✓ the real one</span></div>
+      <div class="case no"><code>digitalwrite</code><span>✗ small w</span></div>
+      <div class="case no"><code>DigitalWrite</code><span>✗ capital D</span></div>
+      <div class="case no"><code>high</code><span>✗ must be HIGH</span></div>
+    </div>
+    <div class="card">
+      <h2>camelCase 🐫</h2>
+      <p style="color:var(--muted);font-size:17pt;margin:0.1in 0 0">Arduino commands start lowercase, and each new word gets a capital: <code>pinMode</code>, <code>digitalWrite</code>, <code>analogRead</code>.</p>
+      <p style="color:var(--muted);font-size:17pt;margin:0.15in 0 0">Built-in words like <code>HIGH</code>, <code>LOW</code> and <code>OUTPUT</code> are ALL CAPITALS.</p>
+    </div>
+  </div>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-n="7">
+  <span class="eyebrow">Behind the scenes</span>
+  <h1>Where do these commands come from?</h1>
+  <div class="chips">
+    <span class="chip">pinMode</span><span class="chip">digitalWrite</span><span class="chip">delay</span>
+    <span class="chip">HIGH</span><span class="chip">LOW</span><span class="chip">OUTPUT</span>
+  </div>
+  <p>These are <b>Arduino's own commands</b>, built on top of C++. The Arduino IDE quietly adds them to every sketch for you.</p>
+  <pre class="code" style="font-size:17pt;padding:0.2in 0.3in;margin-bottom:0.25in"><span class="k">#include</span> &lt;Arduino.h&gt;   <span class="c">// the IDE adds this to your sketch for you</span></pre>
+  <p class="tip">Everything you learn in this course works on a real board straight away. C++ for computers uses words like <code>cout</code> to talk to a screen instead of an LED.</p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-n="8">
+  <span class="eyebrow">Reading the police report</span>
+  <h1>What an error message tells you</h1>
+  <div class="anatomy">
+    <div class="line"><span class="seg file">Blink.ino</span>:<span class="seg num">7</span>:<span class="seg num">3</span>: error: <span class="seg msg">expected ';' before 'delay'</span></div>
+  </div>
+  <div class="keys">
+    <div class="key file"><b>File</b><p>The sketch with the problem.</p></div>
+    <div class="key num"><b>Line : column</b><p>Line 7, 3 characters in. Check this line <b>and the one above</b>.</p></div>
+    <div class="key msg"><b>Message</b><p>What went wrong, in the compiler's words.</p></div>
+  </div>
+  <p class="tip">The red text appears at the bottom of the Arduino IDE after you press <b>Verify</b>. Look for the first line with the word <b>error</b> in it.</p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-n="9">
+  <span class="eyebrow">Tickets you'll get a lot</span>
+  <h1>Three common errors, decoded</h1>
+  <div class="cards tickets">
+    <div class="card"><p class="ticket">expected ';' before 'delay'</p><p>A semicolon is missing just before <code>delay</code>. Check the line above.</p></div>
+    <div class="card"><p class="ticket">'pinmode' was not declared in this scope</p><p>"I don't know that word." Check the spelling and capitals: <code>pinMode</code>.</p></div>
+    <div class="card"><p class="ticket">expected '}' at end of input</p><p>A <code>{</code> was opened and never closed. Count your braces!</p></div>
+  </div>
+  <p class="tip">Start an error notebook: each time you meet a new message, write down what it meant. They come back!</p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-n="10">
+  <span class="eyebrow">Detective mode</span>
+  <h1>Fix it like a pro</h1>
+  <div class="steps">
+    <div class="step"><b>1</b><h2>Verify ✓</h2><p>Check the sketch. No board needed!</p></div>
+    <div class="step"><b>2</b><h2>First error</h2><p>Scroll to the <strong>first</strong> red error. Ignore the rest.</p></div>
+    <div class="step"><b>3</b><h2>Go to the line</h2><p>Check that line and the one above it.</p></div>
+    <div class="step"><b>4</b><h2>Fix &amp; repeat</h2><p>Fix it, Verify again, repeat until it compiles.</p></div>
+  </div>
+  <p class="tip">One mistake can cause a pile of errors. Fixing the first often makes the rest disappear!</p>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-n="11">
+  <span class="eyebrow">Recap</span>
+  <h1>You can face the Semicolon Police! 🚓</h1>
+  <ul class="check">
+    <li><code>setup()</code> runs once; <code>loop()</code> runs forever</li>
+    <li>Instructions end with <code>;</code> and braces come in pairs</li>
+    <li>Spelling and capitals must be exact</li>
+    <li>Read errors as <b>file : line : column : message</b>, and fix the first one first</li>
+  </ul>
+  <div class="next">
+    <small>NEXT LESSON</small>
+    <p>Talk to Me: The Serial Monitor 💬</p>
+  </div>
+  <span class="brand">ELITE RC LEARNING HUB</span>
+</section>
+
+<script>
+  // For checking one slide on screen: add #4 to the address to show slide 4 alone.
+  var only = parseInt(location.hash.slice(1), 10);
+  if (only) document.querySelectorAll(".slide").forEach(function (slide, index) { if (index + 1 !== only) slide.style.display = "none"; });
+</script>
+</body>
+</html>
