@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lesson 2 exercise sheet: The Semicolon Police</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 18mm; }
+  * { box-sizing: border-box; }
+  :root { --navy: #071c3b; --blue: #1371e8; --sky: #e9f4ff; --ink: #10233e; --muted: #5d6f85; --line: #dce5ef; --green: #0ba77a; --amber: #b7791f; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); font-size: 11pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12mm; padding: 7mm 8mm; border-radius: 5mm; color: #fff; background: linear-gradient(120deg, var(--navy), var(--blue)); }
+  header small { color: #9fd6ff; font-size: 9pt; font-weight: 800; letter-spacing: 0.14em; }
+  header h1 { margin: 1mm 0 0; font-size: 22pt; line-height: 1.15; }
+  header p { margin: 1.5mm 0 0; color: #cfe6ff; font-size: 10.5pt; }
+  .name { min-width: 55mm; color: #cfe6ff; font-size: 9.5pt; }
+  .name span { display: block; margin-top: 7mm; border-bottom: 1px solid #9fd6ff; }
+  h2 { display: flex; align-items: center; gap: 3mm; margin: 0 0 2mm; color: var(--navy); font-size: 14pt; }
+  h2 .num { display: grid; place-items: center; width: 8mm; height: 8mm; border-radius: 50%; color: #fff; background: var(--blue); font-size: 11pt; }
+  .tag { margin-left: auto; padding: 1mm 3mm; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font-size: 8.5pt; font-weight: 700; letter-spacing: 0.04em; }
+  .exercise { margin-top: 5mm; padding: 4.5mm 6mm; border: 1.2px solid var(--line); border-radius: 4mm; page-break-inside: avoid; }
+  .exercise p { margin: 1.5mm 0; }
+  .works, .hint { margin-top: 2.5mm; padding: 2.5mm 4mm; border-radius: 3mm; font-size: 10.5pt; }
+  .works { border: 1px solid #8fdcc3; background: #e8fbf5; }
+  .works b { color: var(--green); }
+  .hint { border: 1px solid #f3d67a; background: #fff8e1; }
+  .hint b { color: var(--amber); }
+  .write { margin-top: 3mm; }
+  .write div { height: 8mm; border-bottom: 1px dashed #b9c7d6; }
+  .tick { display: flex; gap: 6mm; margin-top: 3mm; color: var(--muted); font-size: 10pt; }
+  .tick span::before { content: ""; display: inline-block; width: 3.6mm; height: 3.6mm; margin-right: 2mm; border: 1.2px solid var(--muted); border-radius: 1mm; vertical-align: -0.6mm; }
+  code, pre { font-family: Consolas, "Cascadia Code", monospace; }
+  p code, li code, td code { padding: 0 1.5mm; border: 1px solid var(--line); border-radius: 1.5mm; background: #f5f8fb; color: var(--navy); font-size: 0.92em; }
+  pre { margin: 2.5mm 0 0; padding: 4mm 5mm; border-radius: 3mm; background: var(--navy); color: #e9f4ff; font-size: 10pt; line-height: 1.55; }
+  pre .c { color: #8fb3d9; }
+  .help { margin-top: 6mm; padding: 4mm 6mm; border: 1.2px solid var(--blue); border-radius: 4mm; background: var(--sky); page-break-inside: avoid; }
+  .help h2 { font-size: 12pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+  td { padding: 1.6mm 2mm; border-top: 1px solid #c9dcf2; vertical-align: top; }
+  td:first-child { width: 42%; font-weight: 700; color: var(--navy); }
+  .solutions { page-break-before: always; }
+  .solutions header { background: linear-gradient(120deg, #0b5f66, #0f9aa4); }
+  .sol { margin-top: 4mm; page-break-inside: avoid; }
+  .solutions pre { padding: 3mm 4.5mm; font-size: 9.5pt; line-height: 1.45; }
+  .solutions header { padding: 5mm 8mm; }
+  .sol h3 { margin: 0 0 1mm; color: var(--navy); font-size: 12pt; }
+  .sol p { margin: 1mm 0; color: var(--muted); font-size: 10.5pt; }
+  footer { margin-top: 6mm; color: #9fb0c3; font-size: 8.5pt; text-align: center; }
+</style>
+</head>
+<body>
+<style>
+  .snippets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 3mm; }
+  .snippet pre { margin: 0; font-size: 9.5pt; }
+  .snippet small { display: block; margin-top: 1.5mm; color: var(--muted); font-size: 9pt; }
+  .fixline { height: 8mm; border-bottom: 1px dashed #b9c7d6; }
+  .found { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2mm; margin-top: 3mm; }
+  .found span { padding: 2mm; border: 1px dashed #b9c7d6; border-radius: 2mm; color: var(--muted); font-size: 9pt; text-align: center; }
+  .decode td { padding: 2mm 3mm; border-top: 0; vertical-align: middle; }
+  .decode td:first-child { border-bottom: 1px solid var(--line); }
+  .decode td:first-child { width: 46%; font: 700 9.5pt Consolas, monospace; color: #b4232f; }
+  .decode td { height: 11mm; }
+  .decode td:last-child { border-bottom: 1px dashed #b9c7d6; }
+  .comments pre { line-height: 1.85; }
+</style>
+
+<header>
+  <div>
+    <small>C++ FOR ARDUINO · LESSON 2 · EXERCISE SHEET</small>
+    <h1>The Semicolon Police 🚓</h1>
+    <p>Find the bugs, read the error messages, and make Blink compile. No board needed.</p>
+  </div>
+  <div class="name">Name<span></span></div>
+</header>
+
+<section class="exercise">
+  <h2><span class="num">1</span> Spot the bugs <span class="tag">ON PAPER</span></h2>
+  <p>Each snippet has <b>one</b> bug. Circle it, then write the fixed line underneath.</p>
+  <div class="snippets">
+    <div class="snippet">
+<pre>void loop() {
+  digitalWrite(13, HIGH)
+  delay(500);
+}</pre>
+      <small>A</small>
+      <div class="fixline"></div>
+    </div>
+    <div class="snippet">
+<pre>void setup() {
+  PinMode(13, OUTPUT);
+}</pre>
+      <small>B</small>
+      <div class="fixline"></div>
+    </div>
+    <div class="snippet">
+<pre>void loop() {
+  digitalWrite(13, LOW);
+  delay(500);</pre>
+      <small>C</small>
+      <div class="fixline"></div>
+    </div>
+  </div>
+  <div class="hint"><b>Hint:</b> check for the three rules: semicolons, pairs of braces, and exact capital letters.</div>
+</section>
+
+<section class="exercise">
+  <h2><span class="num">2</span> The big bug hunt <span class="tag">ARDUINO IDE · VERIFY ONLY</span></h2>
+  <p>Type this into a new sketch (<b>File → New Sketch</b>) and press <b>Verify</b> (✓). It has <b>5 bugs</b>. Fix the first error, Verify again, and repeat.</p>
+<pre>// Blink, but the Semicolon Police are NOT happy
+void setup() {
+  pinmode(13, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(13, HIGH)
+  delay(1000);
+  digitalwrite(13, LOW);
+  Delay(1000);</pre>
+  <p>Write each bug as you find it:</p>
+  <div class="found"><span>Bug 1</span><span>Bug 2</span><span>Bug 3</span><span>Bug 4</span><span>Bug 5</span></div>
+  <div class="works"><b>It works when:</b> the IDE says <b>Done compiling</b> and shows how much memory the sketch uses, with no red text.</div>
+</section>
+
+<section class="exercise">
+  <h2><span class="num">3</span> Decode the police report <span class="tag">ON PAPER</span></h2>
+  <p>What does each error mean? Write it in your own words.</p>
+  <table class="decode">
+    <tr><td>expected ';' before 'delay'</td><td></td></tr>
+    <tr><td>'digitalwrite' was not declared in this scope</td><td></td></tr>
+    <tr><td>expected '}' at end of input</td><td></td></tr>
+  </table>
+  <div class="hint"><b>Hint:</b> one is about a missing full stop, one about an unknown word, and one about something never closed.</div>
+</section>
+
+<section class="exercise comments">
+  <h2><span class="num">4</span> Comment challenge <span class="tag">BONUS</span></h2>
+  <p>Write a comment after each <code>//</code> saying what that line does. Then type it in and press Verify: comments never break a sketch!</p>
+<pre>void setup() {                 // ____________________________
+  pinMode(13, OUTPUT);         // ____________________________
+}
+
+void loop() {                  // ____________________________
+  digitalWrite(13, HIGH);      // ____________________________
+  delay(1000);                 // ____________________________
+  digitalWrite(13, LOW);       // ____________________________
+  delay(1000);                 // ____________________________
+}</pre>
+  <div class="tick"><span>I commented every line</span><span>It still compiles</span></div>
+</section>
+
+<section class="help">
+  <h2>Stuck? Check these first</h2>
+  <table>
+    <tr><td>Lots of red errors at once</td><td>Fix only the <b>first</b> one, then Verify again. The rest often disappear.</td></tr>
+    <tr><td>The line it names looks fine</td><td>Look at the line <b>above</b>. A missing <code>;</code> is noticed on the next line.</td></tr>
+    <tr><td>"was not declared in this scope"</td><td>Check spelling and capitals: <code>pinMode</code>, <code>digitalWrite</code>, <code>delay</code>, <code>HIGH</code>.</td></tr>
+    <tr><td>"expected '}' at end of input"</td><td>Count your <code>{</code> and <code>}</code>. Every one that opens needs one that closes.</td></tr>
+  </table>
+</section>
+
+<section class="solutions">
+  <header>
+    <div>
+      <small>LESSON 2 · ANSWERS</small>
+      <h1>Case closed!</h1>
+      <p>Try the exercises first. Your own words for exercise 3 and 4 can differ: that's fine.</p>
+    </div>
+  </header>
+
+  <div class="sol">
+    <h3>Exercise 1: Spot the bugs</h3>
+    <p><b>A</b> is missing a semicolon: <code>digitalWrite(13, HIGH);</code></p>
+    <p><b>B</b> has a capital P: <code>pinMode(13, OUTPUT);</code></p>
+    <p><b>C</b> is missing the closing brace <code>}</code> at the end.</p>
+  </div>
+
+  <div class="sol">
+    <h3>Exercise 2: The big bug hunt</h3>
+    <p>The 5 bugs: <code>pinmode</code> → <code>pinMode</code>, a missing <code>;</code> after <code>digitalWrite(13, HIGH)</code>, <code>digitalwrite</code> → <code>digitalWrite</code>, <code>Delay</code> → <code>delay</code>, and the missing <code>}</code> at the end.</p>
+<pre>// Blink, and the Semicolon Police are happy
+void setup() {
+  pinMode(13, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(13, HIGH);
+  delay(1000);
+  digitalWrite(13, LOW);
+  delay(1000);
+}</pre>
+  </div>
+
+  <div class="sol">
+    <h3>Exercise 3: Decode the police report</h3>
+    <p><code>expected ';' before 'delay'</code>: a semicolon is missing just before <code>delay</code>.</p>
+    <p><code>'digitalwrite' was not declared in this scope</code>: the compiler doesn't know that word; it should be <code>digitalWrite</code>.</p>
+    <p><code>expected '}' at end of input</code>: a <code>{</code> was opened and never closed.</p>
+  </div>
+
+  <div class="sol">
+    <h3>Exercise 4: Comment challenge (one way to say it)</h3>
+<pre>void setup() {                 // runs once at the start
+  pinMode(13, OUTPUT);         // pin 13 will send power out
+}
+
+void loop() {                  // runs again and again
+  digitalWrite(13, HIGH);      // LED on
+  delay(1000);                 // wait 1 second
+  digitalWrite(13, LOW);       // LED off
+  delay(1000);                 // wait 1 second
+}</pre>
+  </div>
+
+  <footer>Elite RC Learning Hub · C++ for Arduino: From Blink to Build</footer>
+</section>
+
+</body>
+</html>

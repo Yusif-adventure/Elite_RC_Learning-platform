@@ -1,0 +1,153 @@
+<!--
+  FAKE SERIAL MONITOR template
+  A pretend Arduino Serial Monitor that "runs" a sketch and prints its output.
+  Fill in:
+    {{output}}         the lines the sketch prints, one per line
+    {{baud}}           the baud rate in the sketch's Serial.begin(), e.g. 9600
+    {{delay}}          milliseconds between lines, e.g. 1000 (leave empty for 700)
+    {{repeatForever}}  type yes if the lines come from loop() and should keep repeating
+  Picking a different baud rate in the monitor prints garbage, just like a real board.
+  Paste this whole file into an HTML block, then choose "Save as template".
+-->
+<style>
+  * { box-sizing: border-box; }
+  .ide { max-width: 680px; margin: 4px auto; overflow: hidden; border: 1px solid #c9d4e0; border-radius: 12px; background: #fff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; box-shadow: 0 12px 30px rgba(8, 35, 71, 0.08); }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: #17323f; color: #e2edf2; font-size: 13px; }
+  .tabs { display: flex; gap: 14px; }
+  .tabs span { padding-bottom: 3px; opacity: 0.6; }
+  .tabs .on { opacity: 1; border-bottom: 2px solid #37c2b4; }
+  .lights { display: flex; gap: 6px; }
+  .lights i { width: 10px; height: 10px; border-radius: 50%; background: #3e5a66; }
+  .lights i.tx.blink { background: #ffcc33; box-shadow: 0 0 8px #ffcc33; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #e3e9ef; background: #f6f9fb; }
+  .tools input[type="text"] { flex: 1 1 180px; min-height: 40px; padding: 0 10px; border: 1px solid #d5dee8; border-radius: 8px; color: #68798e; background: #fff; font: inherit; font-size: 13px; }
+  .tools select, .tools button, .tools label { min-height: 40px; font: inherit; font-size: 13px; }
+  .tools select { padding: 0 8px; border: 1px solid #d5dee8; border-radius: 8px; background: #fff; color: #071c3b; }
+  .tools label { display: inline-flex; align-items: center; gap: 6px; color: #42566b; }
+  .run { padding: 0 16px; border: 0; border-radius: 8px; color: #fff; background: #00979c; font-weight: 700; cursor: pointer; }
+  .run.stop { background: #d84d59; }
+  .ghost { padding: 0 12px; border: 1px solid #d5dee8; border-radius: 8px; color: #071c3b; background: #fff; cursor: pointer; }
+  .status { padding: 6px 12px; color: #68798e; font-size: 12px; border-bottom: 1px solid #eef2f6; min-height: 28px; }
+  .status b { color: #00797d; }
+  .screen { height: 230px; margin: 0; padding: 12px; overflow-y: auto; color: #10233e; background: #fff; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .screen .time { color: #8a9bb0; }
+  .screen .junk { color: #b0518c; }
+  .empty { color: #8a9bb0; font-style: italic; }
+  .note { margin: 0; padding: 10px 12px; border-top: 1px solid #eef2f6; color: #9a4b1c; background: #fff7ec; font-size: 13px; }
+  .note[hidden] { display: none; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid rgba(19, 113, 232, 0.35); outline-offset: 2px; }
+  @media (max-width: 480px) { .tools input[type="text"] { display: none; } }
+</style>
+
+<div class="ide">
+  <div class="bar">
+    <div class="tabs"><span>Output</span><span class="on">Serial Monitor</span></div>
+    <div class="lights" aria-hidden="true" title="TX light"><i class="tx"></i><i></i></div>
+  </div>
+  <div class="tools">
+    <button class="run" type="button">▶ Upload &amp; run</button>
+    <button class="ghost clear" type="button">Clear</button>
+    <input type="text" value="Message (Enter to send to the board)" disabled aria-hidden="true">
+    <label><input class="stamps" type="checkbox"> Timestamps</label>
+    <select class="baud" aria-label="Serial Monitor baud rate">
+      <option>300</option><option>1200</option><option>2400</option><option>4800</option>
+      <option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option>
+    </select>
+  </div>
+  <div class="status" aria-live="polite">Press <b>Upload &amp; run</b> to start the sketch.</div>
+  <pre class="screen" aria-live="polite" aria-label="Serial Monitor output"><span class="empty">Nothing printed yet.</span></pre>
+  <p class="note" hidden>That garbage means the Serial Monitor's baud rate does not match <b>Serial.begin()</b> in the sketch. Change the dropdown and run it again.</p>
+</div>
+
+<script>
+  (function () {
+    var data = window.BLOCK_DATA || {};
+    var lines = String(data.output || "Hello from your Arduino!").replace(/\r/g, "").split("\n");
+    while (lines.length > 1 && !lines[lines.length - 1].trim()) lines.pop();
+    var sketchBaud = String(parseInt(data.baud, 10) || 9600);
+    var gap = Math.min(Math.max(parseInt(data.delay, 10) || 700, 50), 10000);
+    var forever = /^(y|yes|true|1|on)$/i.test(String(data.repeatForever || "").trim());
+
+    var root = document.querySelector(".ide");
+    var run = root.querySelector(".run");
+    var clear = root.querySelector(".clear");
+    var baud = root.querySelector(".baud");
+    var stamps = root.querySelector(".stamps");
+    var status = root.querySelector(".status");
+    var screen = root.querySelector(".screen");
+    var note = root.querySelector(".note");
+    var tx = root.querySelector(".tx");
+    baud.value = sketchBaud;
+    if (baud.value !== sketchBaud) {
+      var option = document.createElement("option");
+      option.textContent = sketchBaud;
+      baud.appendChild(option);
+      baud.value = sketchBaud;
+    }
+
+    var timers = [];
+    var running = false;
+    var started = 0;
+
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+    function stopAll() { timers.forEach(clearTimeout); timers = []; running = false; run.textContent = "▶ Upload & run"; run.classList.remove("stop"); }
+    function say(text) { status.innerHTML = ""; var b = document.createElement("b"); b.textContent = text; status.appendChild(b); }
+    function stamp() {
+      var t = new Date(Date.now());
+      var pad = function (n, w) { return String(n).padStart(w || 2, "0"); };
+      return pad(t.getHours()) + ":" + pad(t.getMinutes()) + ":" + pad(t.getSeconds()) + "." + pad(t.getMilliseconds(), 3) + " -> ";
+    }
+    function garbage(length) {
+      var chars = "⸮�ÿ~¤Ã¥¿ø#%&";
+      var out = "";
+      for (var i = 0; i < Math.max(4, Math.min(length, 30)); i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+    function print(text) {
+      var empty = screen.querySelector(".empty");
+      if (empty) screen.textContent = "";
+      var wrong = baud.value !== sketchBaud;
+      if (stamps.checked) {
+        var time = document.createElement("span");
+        time.className = "time";
+        time.textContent = stamp();
+        screen.appendChild(time);
+      }
+      var line = document.createElement("span");
+      if (wrong) line.className = "junk";
+      line.textContent = (wrong ? garbage(text.length) : text) + "\n";
+      screen.appendChild(line);
+      screen.scrollTop = screen.scrollHeight;
+      note.hidden = !wrong;
+      tx.classList.add("blink");
+      later(function () { tx.classList.remove("blink"); }, 120);
+    }
+    function printFrom(index) {
+      if (!running) return;
+      if (index >= lines.length) {
+        if (forever) { later(function () { printFrom(0); }, gap); return; }
+        say("Sketch finished printing. Press Upload & run to start again.");
+        stopAll();
+        return;
+      }
+      print(lines[index]);
+      later(function () { printFrom(index + 1); }, gap);
+    }
+
+    run.addEventListener("click", function () {
+      if (running) { stopAll(); say("Stopped. (A real board keeps running until you unplug it!)"); return; }
+      stopAll();
+      running = true;
+      started = Date.now();
+      run.textContent = "■ Stop";
+      run.classList.add("stop");
+      say("Compiling sketch...");
+      later(function () { say("Uploading..."); }, 700);
+      later(function () { say("Done uploading. Board running at " + sketchBaud + " baud."); printFrom(0); }, 1500);
+    });
+    clear.addEventListener("click", function () {
+      screen.innerHTML = '<span class="empty">Nothing printed yet.</span>';
+      note.hidden = true;
+    });
+  })();
+</script>

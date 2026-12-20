@@ -28,9 +28,18 @@ import {
   withSavedIds,
   quizFromDraft,
   quizProblem,
+  withFreshKeys,
   type FinalExamDraft,
   type QuizDraft,
 } from "./quizDrafts";
+import {
+  browserStorage,
+  clearLocalEdits,
+  localEditsKey,
+  readLocalEdits,
+  writeLocalEdits,
+  type LocalEdits,
+} from "./localEdits";
 import { StaffAccountContext, StaffButton, StaffShell } from "./StaffPages";
 import type {
   CourseResource,
@@ -109,6 +118,20 @@ function draftsFromCourse(course: StaffCourse): SectionDraft[] {
         blocks: lesson.blocks ?? [],
         quiz: lesson.quiz ? quizDraftFrom(lesson.quiz) : null,
       })),
+  }));
+}
+
+// Sections and lessons brought back from storage get new draft ids (and
+// their quizzes new keys), so they never clash with ones made since.
+function withFreshDraftIds(sections: SectionDraft[]): SectionDraft[] {
+  return sections.map((section) => ({
+    ...section,
+    id: newDraftId(),
+    lessons: section.lessons.map((lesson) => ({
+      ...lesson,
+      id: newDraftId(),
+      quiz: lesson.quiz && withFreshKeys(lesson.quiz),
+    })),
   }));
 }
 
@@ -708,6 +731,101 @@ export function CourseBuilderPage({
   const dirty = contentKey(buildCourse()) !== lastSaved.current;
   const savingRef = useRef(false);
 
+  // Unsaved edits are also kept in this browser, every moment or so, so a
+  // closed tab or crash does not lose them. This matters most for live
+  // courses, which are never autosaved to the server.
+  type BuilderState = {
+    title: string;
+    description: string;
+    difficulty: string;
+    category: string;
+    duration: string;
+    instructor: string;
+    instructorImage: string;
+    courseImage: string;
+    learningPoints: string[];
+    sections: SectionDraft[];
+    finalExam: FinalExamDraft | null;
+  };
+  const builderState = (): BuilderState => ({
+    title,
+    description,
+    difficulty,
+    category,
+    duration,
+    instructor,
+    instructorImage,
+    courseImage,
+    learningPoints,
+    sections,
+    finalExam,
+  });
+  const editsKey = localEditsKey(account?.id, courseId);
+  // Edits kept from an earlier visit, waiting for Restore or Discard.
+  const [keptEdits, setKeptEdits] = useState<LocalEdits<BuilderState> | null>(() => {
+    const storage = browserStorage();
+    const key = localEditsKey(account?.id, editingCourse?.id);
+    const kept = readLocalEdits<BuilderState>(storage, key);
+    // Nothing to offer if they match what is saved now.
+    if (kept && kept.content === lastSaved.current) {
+      clearLocalEdits(storage, key);
+      return null;
+    }
+    return kept;
+  });
+  const [keepFailed, setKeepFailed] = useState(false);
+  const keptState = dirty && !keptEdits ? JSON.stringify(builderState()) : "";
+  const editsKeyRef = useRef(editsKey);
+  useEffect(() => {
+    const storage = browserStorage();
+    // A new course moves to its own slot once its first save gives it an id.
+    if (editsKeyRef.current !== editsKey) {
+      clearLocalEdits(storage, editsKeyRef.current);
+      editsKeyRef.current = editsKey;
+    }
+    // Leave an earlier visit's edits alone until the instructor decides.
+    if (keptEdits) return;
+    if (!keptState) {
+      clearLocalEdits(storage, editsKey);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const kept = writeLocalEdits<BuilderState>(storage, editsKey, {
+        version: 1,
+        savedAt: Date.now(),
+        base: lastSaved.current ?? "",
+        content: contentKey(buildCourse()),
+        state: JSON.parse(keptState) as BuilderState,
+      });
+      setKeepFailed(!kept);
+    }, 800);
+    return () => window.clearTimeout(timer);
+    // buildCourse reads the same state that keptState is made from.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keptState, keptEdits, editsKey]);
+
+  const restoreKeptEdits = () => {
+    if (!keptEdits) return;
+    const kept = keptEdits.state;
+    setTitle(kept.title);
+    setDescription(kept.description);
+    setDifficulty(kept.difficulty);
+    setCategory(kept.category);
+    setDuration(kept.duration);
+    setInstructor(kept.instructor);
+    setInstructorImage(kept.instructorImage);
+    setCourseImage(kept.courseImage);
+    setLearningPoints(kept.learningPoints.length ? kept.learningPoints : [""]);
+    setSections(kept.sections.length ? withFreshDraftIds(kept.sections) : [emptySection()]);
+    setFinalExam(kept.finalExam && withFreshKeys(kept.finalExam));
+    setFullPageLessonId(null);
+    setKeptEdits(null);
+  };
+  const discardKeptEdits = () => {
+    clearLocalEdits(browserStorage(), localEditsKey(account?.id, editingCourse?.id));
+    setKeptEdits(null);
+  };
+
   const saveInPlace = async (trigger: "button" | "auto") => {
     if (!onSaveDraft || savingRef.current) return;
     const problem = findProblem();
@@ -782,7 +900,9 @@ export function CourseBuilderPage({
           ? `Not saved yet: ${saveState.reason}`
           : dirty
             ? isLive
-              ? "Unsaved changes. Live courses are not autosaved."
+              ? keepFailed
+                ? "Unsaved changes. Live courses are not autosaved."
+                : "Unsaved changes, kept on this device. Learners see them once you save."
               : "Unsaved changes. Autosaves every 30 seconds."
             : saveState.kind === "saved"
               ? `All changes saved at ${saveState.at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
@@ -856,6 +976,7 @@ export function CourseBuilderPage({
     setSaving(status);
     try {
       await onSaveCourse({ ...buildCourse(), status });
+      clearLocalEdits(browserStorage(), editsKey);
     } catch (saveError) {
       console.error("Unable to save course.", saveError);
       setError(getErrorMessage(saveError));
@@ -882,6 +1003,35 @@ export function CourseBuilderPage({
           Back to courses
         </StaffButton>
       </div>
+
+      {keptEdits && (
+        <section className="kept-edits" aria-labelledby="kept-edits-title">
+          <div>
+            <h2 id="kept-edits-title">You have unsaved changes on this device</h2>
+            <p>
+              From{" "}
+              {new Date(keptEdits.savedAt).toLocaleString([], {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+              .{" "}
+              {keptEdits.base !== lastSaved.current
+                ? "The course has been saved since then, so restoring replaces those changes in the form. "
+                : ""}
+              Nothing is saved until you save the course.
+            </p>
+          </div>
+          <div className="kept-edits-actions">
+            <StaffButton variant="outline" onClick={discardKeptEdits}>
+              Discard them
+            </StaffButton>
+            <StaffButton onClick={restoreKeptEdits}>Restore changes</StaffButton>
+          </div>
+        </section>
+      )}
 
       <div className="course-form">
         <div className="course-form-main">
