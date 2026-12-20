@@ -250,13 +250,34 @@ export function pasteChoices(question: QuestionDraft, fromKey: number, pasted: P
 }
 
 // Whole questions in the "Q." format, or null when the text has none.
+//
+// A question or explanation can run over several lines. Those lines are kept
+// as written, line breaks, blank lines and indentation included, so code
+// reads the same once pasted. Inside a ``` code block every line is part of
+// the text, even one that starts with "-", "*", "+" or "Q.".
 export function parseQuizText(text: string): QuestionDraft[] | null {
   const questions: QuestionDraft[] = [];
   let current: QuestionDraft | null = null;
-  let explanation: string[] = [];
+  let questionLines: string[] = [];
+  let explanationLines: string[] = [];
+  // Where text that is not an answer goes: the question until the first
+  // answer, the explanation once a "+" line starts it.
+  let writing: "question" | "answers" | "explanation" = "question";
+  let inCode = false;
+
+  const joined = (lines: string[]) => lines.join("\n").replace(/^\s*\n|\n\s*$/g, "").trimEnd();
+  const togglesCode = (line: string) => (line.match(/```/g)?.length ?? 0) % 2 === 1;
+  const addText = (line: string) => {
+    if (writing === "explanation") explanationLines.push(line);
+    else if (writing === "question") questionLines.push(line);
+    // Stray text between answers has nowhere to go, so it is left out.
+    if (writing !== "answers" && togglesCode(line)) inCode = !inCode;
+  };
+
   const finish = () => {
     if (!current) return;
-    current.explanation = explanation.join("\n");
+    current.questionText = joined(questionLines);
+    current.explanation = joined(explanationLines);
     // Only the first "*" counts, as a question has one correct answer.
     let seenCorrect = false;
     current.choices = current.choices.map((choice) => {
@@ -269,26 +290,31 @@ export function parseQuizText(text: string): QuestionDraft[] | null {
   };
 
   for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line) continue;
-    const start = /^Q\s*[.:)]\s*(.*)$/i.exec(line);
+    const line = raw.trimEnd();
+    if (inCode) {
+      addText(line);
+      continue;
+    }
+    const start = /^\s*Q\s*[.:)]\s*(.*)$/i.exec(line);
     if (start) {
       finish();
-      current = { key: nextKey(), questionText: start[1].trim(), explanation: "", choices: [] };
-      explanation = [];
+      current = { key: nextKey(), questionText: "", explanation: "", choices: [] };
+      questionLines = [];
+      explanationLines = [];
+      writing = "question";
+      addText(start[1]);
       continue;
     }
     if (!current) continue;
-    const bullet = BULLET.exec(raw);
+    const bullet = BULLET.exec(line);
     if (bullet) {
       current.choices.push({ ...emptyChoice(), text: bullet[2], isCorrect: bullet[1] === "*" });
-    } else if (line.startsWith("+")) {
-      explanation.push(line.slice(1).trim());
-    } else if (explanation.length) {
-      explanation.push(line);
-    } else if (!current.choices.length) {
-      // A long question can carry on onto the next line.
-      current.questionText = `${current.questionText} ${line}`.trim();
+      if (writing === "question") writing = "answers";
+    } else if (/^\s*\+/.test(line)) {
+      writing = "explanation";
+      addText(line.replace(/^\s*\+\s?/, ""));
+    } else {
+      addText(line);
     }
   }
   finish();

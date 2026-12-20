@@ -353,7 +353,8 @@ function PasteQuestions({ onAdd }: { onAdd: (pasted: QuestionDraft[]) => void })
       <p className="quiz-paste-help">
         Start each question with <code>Q.</code>, each answer with <code>-</code>, and the correct answer with{" "}
         <code>*</code> instead of <code>-</code>. A line starting with <code>+</code> is the explanation, and can
-        be left out. You can also paste this straight into a question box.
+        be left out. A question or explanation can run over several lines, and code between lines of{" "}
+        <code>```</code> is kept exactly as written. You can also paste this straight into a question box.
       </p>
       <textarea
         aria-label="Questions to paste"

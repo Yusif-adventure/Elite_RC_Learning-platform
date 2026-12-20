@@ -283,7 +283,7 @@ that carries on
   assert.deepEqual(questions[0].choices.map((c) => c.text), ["possible answer 1", "possible answer 2", "possibel answer 3"]);
   assert.equal(questions[0].explanation, "Optional Explanation which will sometimes be there");
   assert.ok(questions[0].choices.every((c) => !c.isCorrect));
-  assert.equal(questions[1].questionText, "Second one that carries on");
+  assert.equal(questions[1].questionText, "Second one\nthat carries on");
   assert.equal(questions[1].explanation, "");
   assert.deepEqual(questions[1].choices.map((c) => [c.text, c.isCorrect]), [["right", true], ["wrong", false], ["* also wrong", false]]);
   assert.equal(parseQuizText("no questions here\n- a\n- b"), null);
@@ -301,4 +301,57 @@ test("pasted questions replace blank ones and keep a replaced question's id", ()
   assert.deepEqual(replaced.questions.map((q) => q.questionText), ["A", "B"]);
   assert.equal(replaced.questions[0].id, "saved-question");
   assert.equal(replaced.questions[0].key, saved.key);
+});
+
+test("pasted questions keep code blocks and line breaks exactly as written", () => {
+  const questions = parseQuizText(`Q. What does this sketch print?
+\`\`\`cpp
+void loop() {
+  int speed = -1;
+  - not an answer
+  * not an answer either
+  + nor an explanation
+
+Q. nor a new question
+}
+\`\`\`
+Pick one.
+- Nothing
+* -1
++ The value is printed once per loop:
++
+\`\`\`
+  Serial.println(speed);
+- still the explanation
+\`\`\`
+
+Q. Next question
+- a
+- b`);
+  assert.ok(questions);
+  assert.equal(questions.length, 2);
+  assert.equal(
+    questions[0].questionText,
+    [
+      "What does this sketch print?",
+      "```cpp",
+      "void loop() {",
+      "  int speed = -1;",
+      "  - not an answer",
+      "  * not an answer either",
+      "  + nor an explanation",
+      "",
+      "Q. nor a new question",
+      "}",
+      "```",
+      "Pick one.",
+    ].join("\n"),
+  );
+  assert.deepEqual(questions[0].choices.map((c) => [c.text, c.isCorrect]), [["Nothing", false], ["-1", true]]);
+  assert.equal(
+    questions[0].explanation,
+    ["The value is printed once per loop:", "", "```", "  Serial.println(speed);", "- still the explanation", "```"].join("\n"),
+  );
+  assert.equal(questions[1].questionText, "Next question");
+  assert.deepEqual(questions[1].choices.map((c) => c.text), ["a", "b"]);
 });
