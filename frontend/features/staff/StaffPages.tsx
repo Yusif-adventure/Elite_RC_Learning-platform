@@ -1,3 +1,4 @@
+import { Arrow } from "../../Arrow";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { courseImageProps } from "../../imageFallback";
 import {
@@ -203,11 +204,11 @@ export function StaffShell({
           <>
             <nav className="side-account">
               <button onClick={account.onViewSite}>
-                <span aria-hidden="true">←</span>
+                <Arrow to="left" />
                 View learner site
               </button>
               <button onClick={account.onSignOut}>
-                <span aria-hidden="true">⎋</span>
+                <Arrow to="signOut" />
                 Sign out
               </button>
             </nav>

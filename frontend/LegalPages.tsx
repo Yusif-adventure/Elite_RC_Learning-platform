@@ -1,3 +1,4 @@
+import { Arrow } from "./Arrow";
 import type { Page } from "./routes";
 
 interface LegalPageProps {
@@ -40,8 +41,8 @@ export function PrivacyPolicyContent({ onNavigate }: LegalPageProps) {
     <main className="legal-page">
       <section className="legal-hero">
         <div className="legal-hero-inner">
-          <button className="crumb" onClick={() => onNavigate("home")}>
-            ← Back to home
+          <button className="back-link legal-back" onClick={() => onNavigate("home")}>
+            <Arrow to="left" /> Back to home
           </button>
           <span className="eyebrow">YOUR PRIVACY MATTERS</span>
           <h1>Privacy Policy</h1>
@@ -298,8 +299,8 @@ export function TermsOfServiceContent({ onNavigate }: LegalPageProps) {
     <main className="legal-page">
       <section className="legal-hero">
         <div className="legal-hero-inner">
-          <button className="crumb" onClick={() => onNavigate("home")}>
-            ← Back to home
+          <button className="back-link legal-back" onClick={() => onNavigate("home")}>
+            <Arrow to="left" /> Back to home
           </button>
           <span className="eyebrow">COMMUNITY & USE AGREEMENT</span>
           <h1>Terms of Service</h1>

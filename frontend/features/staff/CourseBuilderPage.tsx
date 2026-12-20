@@ -1,3 +1,4 @@
+import { Arrow } from "../../Arrow";
 import { useContext, useEffect, useRef, useState } from "react";
 import { CATEGORY_NAMES } from "../../categories";
 import { descriptionText } from "../../courseText";
@@ -1143,7 +1144,7 @@ export function CourseBuilderPage({
                                 {needsAttention && <em>Needs attention. Open to fix it.</em>}
                               </span>
                               <span className="builder-lesson-go" aria-hidden="true">
-                                Edit →
+                                Edit <Arrow />
                               </span>
                             </button>
                             <RemoveButton

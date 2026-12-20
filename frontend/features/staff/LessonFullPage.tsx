@@ -1,3 +1,4 @@
+import { Arrow } from "../../Arrow";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 // One lesson, edited across the whole screen. Edits go straight into the
@@ -50,8 +51,8 @@ export function LessonFullPage({
   return (
     <div className="lesson-fullpage" role="dialog" aria-modal="true" aria-labelledby="lesson-fullpage-title">
       <header className="lesson-fullpage-bar">
-        <button type="button" className="lesson-fullpage-back" onClick={onClose}>
-          ← Back to course
+        <button type="button" className="back-link lesson-fullpage-back" onClick={onClose}>
+          <Arrow to="left" /> Back to course
         </button>
         <div className="lesson-fullpage-name">
           <small>{label}</small>
@@ -79,7 +80,7 @@ export function LessonFullPage({
             <div className="lesson-fullpage-end">
               <p>Happy with it? See it the way learners will.</p>
               <button type="button" className="btn primary" onClick={() => setMode("preview")}>
-                <span>Preview lesson →</span>
+                Preview lesson <Arrow />
               </button>
             </div>
           </div>
@@ -92,7 +93,7 @@ export function LessonFullPage({
             {preview}
             <div className="lesson-fullpage-end">
               <button type="button" className="btn outline" onClick={() => setMode("edit")}>
-                <span>← Keep editing</span>
+                <Arrow to="left" /> Keep editing
               </button>
               <button type="button" className="btn primary" onClick={onClose}>
                 <span>Done</span>

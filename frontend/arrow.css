@@ -1,0 +1,116 @@
+.arrow-icon {
+  flex: none;
+  display: inline-block;
+  vertical-align: middle;
+  transition: transform 0.15s ease;
+}
+
+/* A quiet "go back" button: arrow and words centred together. */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  max-width: 100%;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--navy);
+  background: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.back-link:hover {
+  border-color: #bfcddd;
+  background: var(--bg);
+}
+
+.back-link:hover .arrow-icon {
+  transform: translateX(-2px);
+}
+
+.back-link:focus-visible {
+  outline: 3px solid rgba(19, 113, 232, 0.25);
+  outline-offset: 2px;
+}
+
+.back-link > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+/* Where each back link sits. Two classes, so they win over older rules. */
+.back-link.auth-back {
+  position: absolute;
+  left: 32px;
+  top: 26px;
+  z-index: 2;
+  color: var(--navy);
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 13px;
+}
+
+.back-link.legal-back {
+  margin-bottom: 22px;
+}
+
+.lesson-top > .back-link.lesson-back {
+  flex: 0 1 auto;
+  max-width: min(420px, 40vw);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .back-link.auth-back {
+    left: 16px;
+    top: 16px;
+  }
+
+  .lesson-top > .back-link.lesson-back {
+    max-width: 46vw;
+  }
+}
+
+.site-footer .footer-group a .arrow-icon {
+  opacity: 0.75;
+}
+
+/* Button text and its icon: centre them on each other, not on the text's
+   baseline, which left every icon sitting a little high. */
+.btn > span:only-of-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Lessons in a course's curriculum: one "Open" with an arrow on the right,
+   and a calm green "Completed" tag once a lesson is done. */
+.lesson-list > button em {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.lesson-list button:hover em .arrow-icon {
+  transform: translateX(2px);
+}
+
+.lesson-list > button small {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #17734a;
+  background: #e6f6ee;
+  font-size: 11px;
+  font-weight: 700;
+}
