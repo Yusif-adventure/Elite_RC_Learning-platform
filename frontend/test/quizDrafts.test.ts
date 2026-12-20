@@ -15,6 +15,7 @@ import {
   passMarkProblem,
   questionProblem,
   replaceWithPasted,
+  withFreshKeys,
   quizDraftFrom,
   quizFromDraft,
   quizProblem,
@@ -354,4 +355,16 @@ Q. Next question
   );
   assert.equal(questions[1].questionText, "Next question");
   assert.deepEqual(questions[1].choices.map((c) => c.text), ["a", "b"]);
+});
+
+test("a quiz brought back from storage gets fresh keys but keeps its ids and text", () => {
+  const quiz = parseQuizText("Q. A\n* yes\n- no")!.map((q) => ({ ...q, id: "saved-q" }));
+  const draft = { id: "quiz-1", questions: quiz };
+  const fresh = withFreshKeys(draft);
+  assert.equal(fresh.id, "quiz-1");
+  assert.equal(fresh.questions[0].id, "saved-q");
+  assert.equal(fresh.questions[0].questionText, "A");
+  assert.notEqual(fresh.questions[0].key, draft.questions[0].key);
+  assert.notEqual(fresh.questions[0].choices[0].key, draft.questions[0].choices[0].key);
+  assert.deepEqual(fresh.questions[0].choices.map((c) => [c.text, c.isCorrect]), [["yes", true], ["no", false]]);
 });

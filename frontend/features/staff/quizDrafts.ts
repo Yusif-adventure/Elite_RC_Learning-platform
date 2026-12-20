@@ -348,3 +348,17 @@ export function replaceWithPasted(quiz: QuizDraft, key: number, pasted: Question
     questions: [...quiz.questions.slice(0, at), replaced, ...rest, ...quiz.questions.slice(at + 1)],
   };
 }
+
+// A copy of a quiz with new keys for every question and answer, for a quiz
+// brought back from storage, so its keys never clash with ones handed out
+// since the page loaded. Saved ids are kept.
+export function withFreshKeys<Quiz extends QuizDraft>(quiz: Quiz): Quiz {
+  return {
+    ...quiz,
+    questions: quiz.questions.map((question) => ({
+      ...question,
+      key: nextKey(),
+      choices: question.choices.map((choice) => ({ ...choice, key: nextKey() })),
+    })),
+  };
+}
