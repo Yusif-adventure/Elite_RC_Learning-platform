@@ -1,3 +1,4 @@
+import { Arrow } from "./Arrow";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HeroSky, NightSky, useScrollReveal } from "./HomeMotion";
 import { courseImageProps, personImageProps } from "./imageFallback";
@@ -826,7 +827,7 @@ function Footer() {
             <h2>Community</h2>
             <button type="button" onClick={() => go("about")}>About us</button>
             <a href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer">
-              WhatsApp group <span aria-hidden="true">↗</span>
+              WhatsApp group <Arrow to="out" size={14} />
               <span className="visually-hidden"> (opens in a new tab)</span>
             </a>
           </div>
@@ -1128,7 +1129,8 @@ function CourseDetails({
                 <div>
                   <span className="eyebrow">COURSE CURRICULUM</span>
                   <h2>
-                    {course.lessons} lessons · {course.sections.length} sections
+                    {course.lessons} {course.lessons === 1 ? "lesson" : "lessons"} · {course.sections.length}{" "}
+                    {course.sections.length === 1 ? "section" : "sections"}
                   </h2>
                 </div>
                 <span>{course.duration} total</span>
@@ -1165,11 +1167,11 @@ function CourseDetails({
                             />
                             <span>
                               {lesson.title}
-                              <small>
-                                {doneKeys.has(lessonKey(lesson)) ? "COMPLETED" : "OPEN LESSON"}
-                              </small>
+                              {doneKeys.has(lessonKey(lesson)) && <small>Completed</small>}
                             </span>
-                            <em>Open</em>
+                            <em>
+                              Open <Arrow size={14} />
+                            </em>
                           </button>
                         );
                       })}
@@ -1534,8 +1536,12 @@ function Lesson({
     <div className="lesson-shell">
       <header className="lesson-top">
         <Logo dark />
-        <button className="crumb" onClick={() => go("course", course)}>
-          ← {course.title}
+        <button className="back-link lesson-back" onClick={() => go("course", course)}>
+          <Arrow to="left" />
+          <span>
+            <span className="visually-hidden">Back to </span>
+            {course.title}
+          </span>
         </button>
         <ProgressCircle percent={tracking?.done ? 100 : 0} label={`${title} lesson progress`} />
         <span>
@@ -1624,14 +1630,14 @@ function Lesson({
         <nav className="lesson-nav" aria-label="Lessons">
           {previousIndex === undefined ? (
             <Button variant="outline" onClick={() => go("course", course)}>
-              Back to course
+              <Arrow to="left" /> Back to course
             </Button>
           ) : (
             <Button
               variant="outline"
               onClick={() => go("lesson", course, previousIndex)}
             >
-              ← Previous lesson
+              <Arrow to="left" /> Previous lesson
             </Button>
           )}
           {!started ? (
@@ -1873,8 +1879,8 @@ function Auth({ returnTo, startRegistering = false }: { returnTo?: Route; startR
         <small>ELITE RC COMMUNITY</small>
       </section>
       <main>
-        <button className="auth-back" onClick={() => go("home")}>
-          ← Back to home
+        <button className="back-link auth-back" onClick={() => go("home")}>
+          <Arrow to="left" /> Back to home
         </button>
         <div className="auth-card">
           <span className="eyebrow">

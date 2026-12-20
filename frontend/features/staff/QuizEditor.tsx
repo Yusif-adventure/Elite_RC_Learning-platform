@@ -1,12 +1,18 @@
+import { useState, type ClipboardEvent } from "react";
 import { Field, FormIcon, RemoveButton } from "./formParts";
 import {
+  addPastedQuestions,
   emptyChoice,
   emptyQuestion,
   markCorrect,
   moveItem,
+  parseChoiceList,
+  parseQuizText,
+  pasteChoices,
   QUESTION_LIMITS,
   questionProblem,
   questionRange,
+  replaceWithPasted,
   type QuizKind,
   type ChoiceDraft,
   type QuestionDraft,
@@ -99,6 +105,12 @@ function ChoiceRow({
         className={showProblems && !choice.text.trim() ? "invalid" : undefined}
         value={choice.text}
         onChange={(event) => updateChoice({ text: event.target.value })}
+        onPaste={(event: ClipboardEvent<HTMLInputElement>) => {
+          const pasted = parseChoiceList(event.clipboardData.getData("text"));
+          if (!pasted) return;
+          event.preventDefault();
+          onChange((current) => pasteChoices(current, choice.key, pasted));
+        }}
         placeholder={`Answer ${letter(index)}`}
       />
       <MoveButtons
@@ -135,6 +147,7 @@ function QuestionCard({
   onChange,
   onMove,
   onRemove,
+  onPasteQuestions,
 }: {
   question: QuestionDraft;
   number: number;
@@ -143,6 +156,7 @@ function QuestionCard({
   onChange: (update: (question: QuestionDraft) => QuestionDraft) => void;
   onMove: (offset: -1 | 1) => void;
   onRemove: () => void;
+  onPasteQuestions: (pasted: QuestionDraft[]) => void;
 }) {
   const problem = showProblems ? questionProblem(question) : "";
 
@@ -176,6 +190,12 @@ function QuestionCard({
             const value = event.target.value;
             onChange((current) => ({ ...current, questionText: value }));
           }}
+          onPaste={(event: ClipboardEvent<HTMLTextAreaElement>) => {
+            const pasted = parseQuizText(event.clipboardData.getData("text"));
+            if (!pasted) return;
+            event.preventDefault();
+            onPasteQuestions(pasted);
+          }}
           placeholder="e.g. Which control surface makes the aircraft roll?"
         />
       </Field>
@@ -183,7 +203,10 @@ function QuestionCard({
         <span className="field-name">
           Answer choices<i aria-hidden="true"> *</i>
         </span>
-        <small className="quiz-hint">Select the circle next to the correct answer.</small>
+        <small className="quiz-hint">
+          Select the circle next to the correct answer. Paste a list of lines starting with "-" into a box to
+          fill several answers at once.
+        </small>
         {question.choices.map((choice, index) => (
           <ChoiceRow
             key={choice.key}
@@ -269,6 +292,7 @@ export function QuizEditor({
               questions: current.questions.filter((item) => item.key !== question.key),
             }))
           }
+          onPasteQuestions={(pasted) => onChange((current) => replaceWithPasted(current, question.key, pasted))}
         />
       ))}
       {showProblems && !quiz.questions.length && (
@@ -288,6 +312,83 @@ export function QuizEditor({
           + Add question
         </button>
       )}
+      <PasteQuestions onAdd={(pasted) => onChange((current) => addPastedQuestions(current, pasted))} />
+    </div>
+  );
+}
+
+const PASTE_EXAMPLE = `Q. Which control surface rolls the aircraft?
+* Ailerons
+- Rudder
+- Elevator
++ Ailerons move in opposite directions to bank the wings.
+
+Q. What does an ESC do?
+* Drives the motor
+- Stores power`;
+
+// Many questions at once, typed or pasted in the "Q." format.
+function PasteQuestions({ onAdd }: { onAdd: (pasted: QuestionDraft[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [note, setNote] = useState("");
+  const pasted = text.trim() ? parseQuizText(text) : null;
+
+  if (!open) {
+    return (
+      <button type="button" className="form-add" onClick={() => setOpen(true)}>
+        Paste several questions
+      </button>
+    );
+  }
+
+  return (
+    <div className="quiz-paste">
+      <div className="form-group-head">
+        <b>Paste questions</b>
+        <RemoveButton label="Close paste questions" onClick={() => setOpen(false)}>
+          <FormIcon name="close" size={16} />
+        </RemoveButton>
+      </div>
+      <p className="quiz-paste-help">
+        Start each question with <code>Q.</code>, each answer with <code>-</code>, and the correct answer with{" "}
+        <code>*</code> instead of <code>-</code>. A line starting with <code>+</code> is the explanation, and can
+        be left out. You can also paste this straight into a question box.
+      </p>
+      <textarea
+        aria-label="Questions to paste"
+        rows={9}
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+          setNote("");
+        }}
+        placeholder={PASTE_EXAMPLE}
+        spellCheck={false}
+      />
+      <div className="quiz-paste-actions">
+        <small aria-live="polite">
+          {note ||
+            (text.trim()
+              ? pasted
+                ? `${pasted.length} ${pasted.length === 1 ? "question" : "questions"} found`
+                : 'No questions found yet. Start each one with "Q."'
+              : "")}
+        </small>
+        <button
+          type="button"
+          className="btn primary"
+          disabled={!pasted}
+          onClick={() => {
+            if (!pasted) return;
+            onAdd(pasted);
+            setText("");
+            setNote(`Added ${pasted.length} ${pasted.length === 1 ? "question" : "questions"}.`);
+          }}
+        >
+          <span>Add questions</span>
+        </button>
+      </div>
     </div>
   );
 }

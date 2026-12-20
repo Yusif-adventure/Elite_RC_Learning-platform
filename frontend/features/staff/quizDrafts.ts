@@ -194,3 +194,131 @@ export function withSavedIds<Draft extends QuizDraft>(draft: Draft, saved?: Save
     }),
   };
 }
+
+// ---- Pasting questions and answers ----------------------------------------
+//
+// Instructors can paste a list of answers into one answer box, or whole
+// questions written like this:
+//
+//   Q. Which control rolls the aircraft?
+//   * Ailerons          <- "*" marks the correct answer (optional)
+//   - Rudder
+//   - Elevator
+//   + Ailerons move in opposite directions to bank the wings.   (optional)
+//
+// "-" lines are answers, "*" lines are the correct answer and "+" lines are
+// the explanation. Each "Q." starts a new question.
+
+const BULLET = /^\s*([-*•])\s+(.*\S)\s*$/;
+
+export type PastedChoice = { text: string; isCorrect: boolean };
+
+// The answers in a pasted list of at least two "-" (or "*") lines, or null
+// when the text is not such a list, so it pastes as plain text.
+export function parseChoiceList(text: string): PastedChoice[] | null {
+  const lines = text.split(/\r?\n/).filter((line) => line.trim());
+  if (lines.length < 2) return null;
+  const choices: PastedChoice[] = [];
+  for (const line of lines) {
+    const match = BULLET.exec(line);
+    if (!match) return null;
+    choices.push({ text: match[2], isCorrect: match[1] === "*" });
+  }
+  return choices;
+}
+
+// Puts pasted answers into a question from the answer box at `fromKey`
+// onwards, adding answer boxes as needed. Answers before it stay.
+export function pasteChoices(question: QuestionDraft, fromKey: number, pasted: PastedChoice[]): QuestionDraft {
+  const at = Math.max(0, question.choices.findIndex((choice) => choice.key === fromKey));
+  const kept = question.choices.slice(0, at);
+  const reused = question.choices.slice(at);
+  const filled: ChoiceDraft[] = pasted.map((item, index) => ({
+    ...(reused[index] ?? emptyChoice()),
+    text: item.text,
+    isCorrect: item.isCorrect,
+  }));
+  // A "*" in the paste picks the correct answer. Otherwise a correct answer
+  // chosen before the pasted ones stays; one that was pasted over does not.
+  const markedInPaste = filled.find((choice) => choice.isCorrect);
+  const keptCorrect = kept.find((choice) => choice.isCorrect);
+  const correct = markedInPaste ?? keptCorrect;
+  return {
+    ...question,
+    choices: [...kept, ...filled].map((choice) => ({ ...choice, isCorrect: choice === correct })),
+  };
+}
+
+// Whole questions in the "Q." format, or null when the text has none.
+export function parseQuizText(text: string): QuestionDraft[] | null {
+  const questions: QuestionDraft[] = [];
+  let current: QuestionDraft | null = null;
+  let explanation: string[] = [];
+  const finish = () => {
+    if (!current) return;
+    current.explanation = explanation.join("\n");
+    // Only the first "*" counts, as a question has one correct answer.
+    let seenCorrect = false;
+    current.choices = current.choices.map((choice) => {
+      const isCorrect = choice.isCorrect && !seenCorrect;
+      if (isCorrect) seenCorrect = true;
+      return { ...choice, isCorrect };
+    });
+    while (current.choices.length < 2) current.choices.push(emptyChoice());
+    questions.push(current);
+  };
+
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const start = /^Q\s*[.:)]\s*(.*)$/i.exec(line);
+    if (start) {
+      finish();
+      current = { key: nextKey(), questionText: start[1].trim(), explanation: "", choices: [] };
+      explanation = [];
+      continue;
+    }
+    if (!current) continue;
+    const bullet = BULLET.exec(raw);
+    if (bullet) {
+      current.choices.push({ ...emptyChoice(), text: bullet[2], isCorrect: bullet[1] === "*" });
+    } else if (line.startsWith("+")) {
+      explanation.push(line.slice(1).trim());
+    } else if (explanation.length) {
+      explanation.push(line);
+    } else if (!current.choices.length) {
+      // A long question can carry on onto the next line.
+      current.questionText = `${current.questionText} ${line}`.trim();
+    }
+  }
+  finish();
+  return questions.length ? questions : null;
+}
+
+function questionIsBlank(question: QuestionDraft) {
+  return (
+    !question.id &&
+    !question.questionText.trim() &&
+    !question.explanation.trim() &&
+    question.choices.every((choice) => !choice.text.trim())
+  );
+}
+
+// Adds pasted questions to the end of a quiz. Blank questions, like the one a
+// new quiz starts with, make way for them.
+export function addPastedQuestions(quiz: QuizDraft, pasted: QuestionDraft[]): QuizDraft {
+  return { ...quiz, questions: [...quiz.questions.filter((question) => !questionIsBlank(question)), ...pasted] };
+}
+
+// Questions pasted into one question's box: the first takes that question's
+// place (keeping its id, so saved results still match) and the rest follow it.
+export function replaceWithPasted(quiz: QuizDraft, key: number, pasted: QuestionDraft[]): QuizDraft {
+  const at = quiz.questions.findIndex((question) => question.key === key);
+  if (at < 0 || !pasted.length) return quiz;
+  const [first, ...rest] = pasted;
+  const replaced = { ...first, key: quiz.questions[at].key, id: quiz.questions[at].id };
+  return {
+    ...quiz,
+    questions: [...quiz.questions.slice(0, at), replaced, ...rest, ...quiz.questions.slice(at + 1)],
+  };
+}

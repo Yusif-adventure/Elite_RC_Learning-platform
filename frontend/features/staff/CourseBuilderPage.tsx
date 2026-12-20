@@ -1,3 +1,4 @@
+import { Arrow } from "../../Arrow";
 import { useContext, useEffect, useRef, useState } from "react";
 import { CATEGORY_NAMES } from "../../categories";
 import { descriptionText } from "../../courseText";
@@ -155,6 +156,34 @@ const lessonQuizName = (lesson: LessonDraft) => `Lesson "${lesson.title.trim()}"
 function lessonHasBadLink(lesson: LessonDraft) {
   const link = lesson.youtubeUrl.trim();
   return Boolean(link) && !YOUTUBE_LINK.test(link);
+}
+
+// The first thing in one lesson that stops the course saving, or "".
+function lessonProblem(lesson: LessonDraft) {
+  if (!lesson.title.trim() && lessonHasContent(lesson)) {
+    return "Give every lesson that has content, files, a video or a quiz a title before saving.";
+  }
+  if (lessonHasBadLink(lesson)) {
+    return "Use a full YouTube link for each lesson video, like https://www.youtube.com/watch?v=...";
+  }
+  for (const block of lesson.blocks) {
+    const problem = blockProblem(block);
+    if (problem) return `Lesson "${lesson.title.trim()}": ${problem}`;
+  }
+  return (lesson.quiz && quizProblem(lesson.quiz, lessonQuizName(lesson))) || "";
+}
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+// What a lesson holds, for its row in the lesson list.
+function lessonSummary(lesson: LessonDraft) {
+  const parts: string[] = [];
+  if (lesson.blocks.length) parts.push(plural(lesson.blocks.length, "block"));
+  const files = lesson.slides.length + (lesson.video ? 1 : 0);
+  if (files) parts.push(plural(files, "file"));
+  if (lesson.youtubeUrl.trim()) parts.push("YouTube video");
+  if (lesson.quiz) parts.push(`Quiz, ${plural(lesson.quiz.questions.length, "question")}`);
+  return parts.length ? parts.join(" · ") : "No content yet";
 }
 
 function FormStep({
@@ -350,24 +379,8 @@ export function CourseBuilderPage({
     ) {
       return "Give every section that has lessons a title before saving.";
     }
-    if (
-      allLessons.some(
-        (lesson) => !lesson.title.trim() && lessonHasContent(lesson),
-      )
-    ) {
-      return "Give every lesson that has content, files, a video or a quiz a title before saving.";
-    }
-    if (allLessons.some(lessonHasBadLink)) {
-      return "Use a full YouTube link for each lesson video, like https://www.youtube.com/watch?v=...";
-    }
     for (const lesson of allLessons) {
-      for (const block of lesson.blocks) {
-        const problem = blockProblem(block);
-        if (problem) return `Lesson "${lesson.title.trim()}": ${problem}`;
-      }
-    }
-    for (const lesson of allLessons) {
-      const problem = lesson.quiz && quizProblem(lesson.quiz, lessonQuizName(lesson));
+      const problem = lessonProblem(lesson);
       if (problem) return problem;
     }
     if (finalExam) {
@@ -419,14 +432,17 @@ export function CourseBuilderPage({
         ),
       })),
     );
-  const addLesson = (sectionId: number) =>
+  const addLesson = (sectionId: number) => {
+    const lesson = emptyLesson();
     setSections((current) =>
       current.map((section) =>
         section.id === sectionId
-          ? { ...section, lessons: [...section.lessons, emptyLesson()] }
+          ? { ...section, lessons: [...section.lessons, lesson] }
           : section,
       ),
     );
+    setFullPageLessonId(lesson.id);
+  };
   const removeLesson = (lesson: LessonDraft) => {
     if (
       lessonHasContent(lesson) &&
@@ -476,7 +492,7 @@ export function CourseBuilderPage({
     setSections((current) => current.filter((item) => item.id !== section.id));
   };
 
-  // A lesson's fields, shown in its card and in the full-page editor.
+  // A lesson's fields, shown in its full-page editor.
   const renderLessonFields = (lesson: LessonDraft, lessonIndex: number) => (
     <>
           <Field label={`Lesson ${lessonIndex + 1} title`} required>
@@ -823,11 +839,18 @@ export function CourseBuilderPage({
 
   const saveCourse = async (status: "draft" | "published") => {
     setError("");
-    if (findProblem()) {
+    const problem = findProblem();
+    if (problem) {
       setShowProblems(true);
-      requestAnimationFrame(() =>
-        document.querySelector<HTMLElement>(".course-form .invalid")?.focus(),
-      );
+      // Lesson fields are only on the lesson's full page, so open it there.
+      const lessonWithProblem = allLessons.find((lesson) => lessonProblem(lesson) === problem);
+      if (lessonWithProblem) setFullPageLessonId(lessonWithProblem.id);
+      setTimeout(() => {
+        const invalid =
+          document.querySelector<HTMLElement>(".lesson-fullpage .invalid") ??
+          document.querySelector<HTMLElement>(".course-form .invalid");
+        invalid?.focus();
+      }, 0);
       return;
     }
     setSaving(status);
@@ -1095,32 +1118,52 @@ export function CourseBuilderPage({
                       placeholder="e.g. Electronics and control systems"
                     />
                   </Field>
-                  {section.lessons.map((lesson, lessonIndex) => (
-                    <div className="lesson-builder-card" key={lesson.id}>
-                      <div className="form-group-head">
-                        <b>Lesson {lessonIndex + 1}</b>
-                        <span className="lesson-card-tools">
-                          <button
-                            type="button"
-                            className="form-add"
-                            onClick={() => setFullPageLessonId(lesson.id)}
+                  {section.lessons.length > 0 && (
+                    <ol className="builder-lessons" aria-label={`Lessons in section ${sectionIndex + 1}`}>
+                      {section.lessons.map((lesson, lessonIndex) => {
+                        const needsAttention = showProblems && Boolean(lessonProblem(lesson));
+                        return (
+                          <li
+                            key={lesson.id}
+                            className={`builder-lesson${needsAttention ? " has-problem" : ""}`}
                           >
-                            Open full page
-                          </button>
-                          <RemoveButton onClick={() => removeLesson(lesson)}>
-                            Remove lesson
-                          </RemoveButton>
-                        </span>
-                      </div>
-                      {renderLessonFields(lesson, lessonIndex)}
-                    </div>
-                  ))}
+                            <button
+                              type="button"
+                              className="builder-lesson-open"
+                              onClick={() => setFullPageLessonId(lesson.id)}
+                            >
+                              <span className="builder-lesson-number" aria-hidden="true">
+                                {lessonIndex + 1}
+                              </span>
+                              <span className="builder-lesson-text">
+                                <span className="visually-hidden">Edit lesson {lessonIndex + 1}: </span>
+                                <b className={lesson.title.trim() ? undefined : "is-untitled"}>
+                                  {lesson.title.trim() || "Untitled lesson"}
+                                </b>
+                                <small>{lessonSummary(lesson)}</small>
+                                {needsAttention && <em>Needs attention. Open to fix it.</em>}
+                              </span>
+                              <span className="builder-lesson-go" aria-hidden="true">
+                                Edit <Arrow />
+                              </span>
+                            </button>
+                            <RemoveButton
+                              label={`Remove lesson ${lessonIndex + 1}`}
+                              onClick={() => removeLesson(lesson)}
+                            >
+                              <FormIcon name="close" size={16} />
+                            </RemoveButton>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
                   <button
                     type="button"
                     className="form-add"
                     onClick={() => addLesson(section.id)}
                   >
-                    + Add lesson to section
+                    + Add lesson
                   </button>
                 </div>
               ))}
