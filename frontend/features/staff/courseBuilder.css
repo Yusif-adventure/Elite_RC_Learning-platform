@@ -1245,3 +1245,123 @@
     text-align: left;
   }
 }
+
+/* Lessons in a section, as a list. Each row opens the lesson's full page. */
+.builder-lessons {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.builder-lesson {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.builder-lesson:hover {
+  border-color: #bfcddd;
+  box-shadow: 0 3px 12px rgba(8, 35, 71, 0.06);
+}
+
+.builder-lesson.has-problem {
+  border-color: var(--red);
+}
+
+.builder-lesson-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 12px 8px 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.builder-lesson-open:focus-visible {
+  outline: 3px solid rgba(19, 113, 232, 0.25);
+  outline-offset: 2px;
+}
+
+.builder-lesson-number {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--blue);
+  background: var(--sky);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.builder-lesson-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.builder-lesson-text b {
+  overflow: hidden;
+  color: var(--navy);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.builder-lesson-text b.is-untitled {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.builder-lesson-text small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.builder-lesson-text em {
+  color: var(--red);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.builder-lesson-go {
+  flex: none;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 700;
+  transition: background 0.15s ease;
+}
+
+.builder-lesson-open:hover .builder-lesson-go {
+  background: var(--sky);
+}
+
+@media (max-width: 760px) {
+  .builder-lesson-open {
+    gap: 10px;
+    padding-left: 10px;
+  }
+
+  .builder-lesson-go {
+    display: none;
+  }
+}
